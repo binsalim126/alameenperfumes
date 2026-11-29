@@ -1274,20 +1274,36 @@ async function dbUpdateCategory(id, updates) {
   return true;
 }
 
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+window.escapeHtml = escapeHtml;
+
 async function dbDeleteCategory(id, name = null) {
   if (!id && !name) throw new Error('Category ID or Name is required for deletion.');
 
   const sb = getSupabase();
-  let query = sb.from('categories').delete();
-  if (id && name) {
-    query = query.or(`id.eq.${id},name.eq.${name}`);
-  } else if (id) {
-    query = query.eq('id', id);
-  } else {
-    query = query.eq('name', name);
+  let error = null;
+
+  // Primary key deletion
+  if (id) {
+    const res = await sb.from('categories').delete().eq('id', id);
+    if (res.error) error = res.error;
+  }
+  
+  // Secondary cleanup by exact name if provided
+  if (!error && name) {
+    try {
+      await sb.from('categories').delete().eq('name', name);
+    } catch (e) {}
   }
 
-  const { error } = await query;
   if (error) {
     console.error('[dbDeleteCategory Supabase error]', error);
     throw new Error(error.message || 'Supabase category deletion failed');
@@ -1298,7 +1314,7 @@ async function dbDeleteCategory(id, name = null) {
     let current = [];
     const raw = localStorage.getItem('alameen_categories');
     if (raw) current = JSON.parse(raw);
-    current = current.filter(c => c.id !== id && (!name || c.name.toLowerCase() !== name.toLowerCase()));
+    current = current.filter(c => (id ? c.id !== id : true) && (!name || c.name.toLowerCase() !== name.toLowerCase()));
     localStorage.setItem('alameen_categories', JSON.stringify(current));
     window.activeCategories = current;
     window.CATEGORIES = [
@@ -1507,6 +1523,7 @@ window.dbFetchCategories = dbFetchCategories;
 window.dbCreateCategory = dbCreateCategory;
 window.dbUpdateCategory = dbUpdateCategory;
 window.dbDeleteCategory = dbDeleteCategory;
+window.escapeHtml = escapeHtml;
 
 // ==========================================================================
 // 6. GLOBAL LUXURY TOP-STACKED TOAST NOTIFICATION SYSTEM (BUG 1 FIX)

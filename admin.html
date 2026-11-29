@@ -2234,17 +2234,18 @@
             </div>
 
             <!-- Categories Desktop Table -->
-            <div class="table-responsive" id="categoriesTableDesktop">
+            <div class="table-container" id="categoriesTableDesktop">
               <table class="data-table">
                 <thead>
                   <tr>
                     <th style="width:70px;">Thumbnail</th>
                     <th>Category Name</th>
+                    <th style="width:110px;">Status</th>
                     <th style="width:100px;">Sort Order</th>
                     <th style="width:130px;">Perfumes</th>
                     <th style="width:140px;">Stock Quantity</th>
                     <th>Assigned Fragrances</th>
-                    <th style="width:160px; text-align:right;">Actions</th>
+                    <th style="width:180px; text-align:right;">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="categoriesTableBody">
@@ -2254,7 +2255,7 @@
             </div>
 
             <!-- Categories Mobile Grid -->
-            <div class="mobile-cards-list" id="categoriesCardsMobile" style="display:none;">
+            <div class="mobile-cards-list" id="categoriesCardsMobile">
               <!-- Populated via JS -->
             </div>
           </div>
@@ -2644,6 +2645,40 @@
                   </div>
                 </div>
               </div>
+
+              <!-- Manage Fragrance Categories in Settings -->
+              <div class="chart-panel">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+                  <div>
+                    <h3 class="chart-title" style="margin-bottom:4px;">Manage Fragrance Categories</h3>
+                    <p style="font-size:0.82rem; color:var(--text-muted); margin:0;">
+                      Active collections synced live with Supabase database. Add, edit, or delete categories.
+                    </p>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn-action-secondary" style="padding:6px 12px; font-size:0.8rem; min-height:34px;" onclick="adminApp.switchTab('categories')">
+                      <span>🏷️</span>
+                      <span>Category Manager →</span>
+                    </button>
+                    <button type="button" class="btn-action-gold" style="padding:6px 14px; font-size:0.8rem; min-height:34px;" onclick="adminApp.openCategoryModal()">
+                      <span>➕</span>
+                      <span>Create Category</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div style="background:var(--green-50); border:1.5px solid var(--border-gold); padding:16px; border-radius:12px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <strong style="font-size:0.88rem; color:var(--green-950); display:flex; align-items:center; gap:6px;">
+                      <span>Active Fragrance Categories:</span>
+                    </strong>
+                    <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700;" id="settingsCategoriesCount">Loading...</span>
+                  </div>
+                  <div id="settingsCategoriesTagsContainer" style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <!-- Dynamically rendered active category badges with Manage & Delete actions -->
+                  </div>
+                </div>
+              </div>
             </div>
 
             <!-- Security & Backup -->
@@ -2986,6 +3021,16 @@
           <small style="color:var(--text-muted); font-size:0.75rem;">Lower numbers appear first in the home carousel and shop filter tabs.</small>
         </div>
 
+        <div class="form-group" style="margin-bottom:14px;">
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer; background:var(--green-50); padding:10px 14px; border-radius:8px; border:1px solid var(--border-gold);">
+            <input type="checkbox" id="catActive" checked style="width:18px; height:18px; accent-color:var(--green-900);">
+            <div>
+              <strong style="font-size:0.86rem; color:var(--green-950); display:block;">Active Storefront Category</strong>
+              <span style="font-size:0.75rem; color:var(--text-muted);">When active, this category is visible across customers' shopping bags and storefront filters.</span>
+            </div>
+          </label>
+        </div>
+
         <div class="form-group" style="margin-bottom:16px;">
           <label class="form-label">Category Cover Image</label>
           <div style="display:flex; gap:8px; margin-bottom:8px;">
@@ -3130,6 +3175,16 @@
        JAVASCRIPT APPLICATION CONTROLLER (Live Supabase & Realtime Sync)
        ========================================================================== -->
   <script>
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     class AdminAppEngine {
       constructor() {
         this.adminId = "AlameenPerfumes";
@@ -3367,6 +3422,7 @@
         this.renderOrders();
         this.renderCatalog();
         this.renderCategoriesView();
+        this.renderCategorySettingsBadges();
         this.populateCategoryDropdowns();
         this.loadOffersUI();
         this.renderCustomers();
@@ -3393,6 +3449,12 @@
         const fab = document.getElementById('mobileCatalogFab');
         if (fab) {
           fab.style.display = (tabId === 'catalog' && window.innerWidth <= 768) ? 'flex' : 'none';
+        }
+
+        if (tabId === 'categories') {
+          this.renderCategoriesView();
+        } else if (tabId === 'settings') {
+          this.renderCategorySettingsBadges();
         }
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4864,13 +4926,13 @@
         if (sorted.length === 0) {
           const emptyHtml = `
             <tr>
-              <td colspan="7" style="text-align:center; padding:36px; color:var(--text-muted);">
+              <td colspan="8" style="text-align:center; padding:36px; color:var(--text-muted);">
                 No categories found in Supabase. Click "Create New Category" or "Sync with Supabase" above.
               </td>
             </tr>
           `;
           if (tableBody) tableBody.innerHTML = emptyHtml;
-          if (cardsMobile) cardsMobile.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted);">No categories created yet.</div>`;
+          if (cardsMobile) cardsMobile.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted);">No categories created yet. Click "Create New Category" to get started.</div>`;
           return;
         }
 
@@ -4882,6 +4944,7 @@
             const totalStock = catProducts.reduce((sum, p) => sum + (parseInt(p.stock, 10) || 0), 0);
             const productNames = catProducts.map(p => p.name).join(', ');
             const img = c.image || 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=400&q=80';
+            const isActive = c.active !== false;
 
             return `
               <tr>
@@ -4896,6 +4959,12 @@
                     <span>ID: ${escapeHtml(c.id)}</span>
                     <span style="color:#2E9D74; font-size:0.7rem; font-weight:700;">● Supabase</span>
                   </div>
+                </td>
+                <td>
+                  <button type="button" class="status-badge ${isActive ? 'delivered' : 'cancelled'}" style="cursor:pointer; border:none; display:inline-flex; align-items:center; gap:5px; font-weight:700; font-size:0.75rem;" onclick="adminApp.toggleCategoryActive('${escapeHtml(c.id)}', ${isActive})" title="Click to toggle Active / Hidden">
+                    <span style="font-size:0.65rem;">${isActive ? '●' : '○'}</span>
+                    <span>${isActive ? 'Active' : 'Hidden'}</span>
+                  </button>
                 </td>
                 <td>
                   <span style="display:inline-block; background:rgba(212,175,55,0.15); color:var(--gold-700); font-weight:700; padding:3px 10px; border-radius:6px; font-size:0.78rem;">
@@ -4920,8 +4989,8 @@
                 <td style="text-align:right;">
                   <div style="display:inline-flex; gap:6px;">
                     <button type="button" class="btn-action-secondary" style="padding:4px 8px; font-size:0.74rem;" onclick="adminApp.filterCatalogByCategory('${escapeHtml(c.name)}')" title="View these perfumes in Catalog">🔍 Scents</button>
-                    <button type="button" class="btn-action-secondary" style="padding:4px 8px; font-size:0.74rem;" onclick="adminApp.openCategoryModal('${escapeHtml(c.id)}')">Edit</button>
-                    <button type="button" class="btn-action-secondary" style="padding:4px 8px; font-size:0.74rem; color:#DC2626;" onclick="adminApp.deleteCategory('${escapeHtml(c.id)}', '${escapeHtml(c.name)}')">✕ Delete</button>
+                    <button type="button" class="btn-action-secondary" style="padding:4px 10px; font-size:0.74rem; font-weight:700; color:var(--green-950);" onclick="adminApp.openCategoryModal('${escapeHtml(c.id)}')" title="Manage / Edit category">⚙ Manage</button>
+                    <button type="button" class="btn-action-secondary" style="padding:4px 10px; font-size:0.74rem; font-weight:700; color:#DC2626; border-color:rgba(220,38,38,0.35);" onclick="adminApp.deleteCategory('${escapeHtml(c.id)}', '${escapeHtml(c.name)}')" title="Permanently delete category">✕ Delete</button>
                   </div>
                 </td>
               </tr>
@@ -4931,13 +5000,13 @@
 
         // Render Mobile Cards
         if (cardsMobile) {
-          cardsMobile.style.display = (window.innerWidth <= 768) ? 'flex' : 'none';
           cardsMobile.innerHTML = sorted.map(c => {
             const catProducts = (this.products || []).filter(p => (p.category || '').toLowerCase() === (c.name || '').toLowerCase());
             const prodCount = catProducts.length;
             const totalStock = catProducts.reduce((sum, p) => sum + (parseInt(p.stock, 10) || 0), 0);
             const productNames = catProducts.map(p => p.name).join(', ');
             const img = c.image || 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=400&q=80';
+            const isActive = c.active !== false;
 
             return `
               <div style="background:var(--bg-card); border:1.5px solid var(--border-gold); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:12px; box-shadow:0 2px 8px rgba(0,0,0,0.04);">
@@ -4948,7 +5017,12 @@
                   <div style="flex:1; min-width:0;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                       <div style="font-weight:700; color:var(--green-900); font-size:1.05rem;">${escapeHtml(c.name)}</div>
-                      <span style="background:rgba(212,175,55,0.18); color:var(--gold-700); font-size:0.75rem; padding:2px 8px; border-radius:6px; font-weight:700;">#${c.display_order || 0}</span>
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        <button type="button" class="status-badge ${isActive ? 'delivered' : 'cancelled'}" style="cursor:pointer; border:none; font-size:0.72rem; padding:2px 8px;" onclick="adminApp.toggleCategoryActive('${escapeHtml(c.id)}', ${isActive})" title="Toggle Active / Hidden">
+                          ${isActive ? '● Active' : '○ Hidden'}
+                        </button>
+                        <span style="background:rgba(212,175,55,0.18); color:var(--gold-700); font-size:0.75rem; padding:2px 8px; border-radius:6px; font-weight:700;">#${c.display_order || 0}</span>
+                      </div>
                     </div>
                     <div style="font-size:0.75rem; color:var(--text-muted); display:flex; align-items:center; gap:4px; margin-top:2px;">
                       <span>ID: ${escapeHtml(c.id)}</span>
@@ -4977,19 +5051,63 @@
                 `}
 
                 <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border-light); padding-top:10px; margin-top:2px; gap:8px;">
-                  <button type="button" class="btn-action-secondary" style="padding:6px 12px; font-size:0.78rem; flex:1; justify-content:center;" onclick="adminApp.filterCatalogByCategory('${escapeHtml(c.name)}')">
-                    🔍 View in Catalog
+                  <button type="button" class="btn-action-secondary" style="padding:7px 10px; font-size:0.78rem; flex:1; justify-content:center;" onclick="adminApp.filterCatalogByCategory('${escapeHtml(c.name)}')">
+                    🔍 View Scents
                   </button>
-                  <button type="button" class="btn-action-secondary" style="padding:6px 14px; font-size:0.78rem;" onclick="adminApp.openCategoryModal('${escapeHtml(c.id)}')">
-                    Edit
+                  <button type="button" class="btn-action-secondary" style="padding:7px 12px; font-size:0.78rem; font-weight:700; color:var(--green-950);" onclick="adminApp.openCategoryModal('${escapeHtml(c.id)}')">
+                    ⚙ Manage
                   </button>
-                  <button type="button" class="btn-action-secondary" style="padding:6px 12px; font-size:0.78rem; color:#DC2626;" onclick="adminApp.deleteCategory('${escapeHtml(c.id)}', '${escapeHtml(c.name)}')">
+                  <button type="button" class="btn-action-secondary" style="padding:7px 12px; font-size:0.78rem; font-weight:700; color:#DC2626; border-color:rgba(220,38,38,0.4);" onclick="adminApp.deleteCategory('${escapeHtml(c.id)}', '${escapeHtml(c.name)}')">
                     ✕ Delete
                   </button>
                 </div>
               </div>
             `;
           }).join('');
+        }
+      }
+
+      renderCategorySettingsBadges() {
+        const container = document.getElementById('settingsCategoriesTagsContainer');
+        const countEl = document.getElementById('settingsCategoriesCount');
+        if (!container) return;
+        const cats = (this.categories && this.categories.length > 0) ? this.categories : [];
+        if (countEl) countEl.textContent = `${cats.length} collections synced`;
+
+        if (cats.length === 0) {
+          container.innerHTML = `<span style="font-size:0.8rem; color:var(--text-muted);">No categories loaded. Click "+ Create Category" above.</span>`;
+          return;
+        }
+
+        const sorted = [...cats].sort((a, b) => (Number(a.display_order) || 0) - (Number(b.display_order) || 0));
+        container.innerHTML = sorted.map(c => {
+          const isActive = c.active !== false;
+          return `
+            <div style="display:inline-flex; align-items:center; gap:8px; background:#FFFFFF; border:1px solid ${isActive ? 'var(--border-gold)' : 'var(--border)'}; padding:6px 12px; border-radius:24px; font-size:0.82rem; font-weight:700; color:var(--green-950); box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+              <span style="color:${isActive ? '#2E9D74' : '#9CA3AF'}; font-size:0.75rem;" title="${isActive ? 'Active' : 'Hidden'}">●</span>
+              <span>${escapeHtml(c.name)}</span>
+              <button type="button" style="border:none; background:none; cursor:pointer; color:var(--gold-700); padding:0 2px; font-size:0.78rem;" onclick="adminApp.openCategoryModal('${escapeHtml(c.id)}')" title="Manage / Edit ${escapeHtml(c.name)}">⚙</button>
+              <button type="button" style="border:none; background:none; cursor:pointer; color:#DC2626; padding:0 2px; font-weight:800; font-size:0.82rem;" onclick="adminApp.deleteCategory('${escapeHtml(c.id)}', '${escapeHtml(c.name)}')" title="Delete ${escapeHtml(c.name)}">✕</button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      async toggleCategoryActive(catId, currentActive) {
+        if (!catId) return;
+        const newStatus = !currentActive;
+        const cat = this.categories.find(c => c.id === catId);
+        const name = cat ? cat.name : 'Category';
+        this.showToast(`Updating status of "${name}"...`, 'info');
+        try {
+          await dbUpdateCategory(catId, { active: newStatus });
+          if (cat) cat.active = newStatus;
+          this.renderCategoriesView();
+          this.renderCategorySettingsBadges();
+          this.showToast(`Category "${name}" is now ${newStatus ? 'Active' : 'Hidden'}!`, 'success');
+        } catch (err) {
+          console.error('[Toggle Category Error]', err);
+          this.showToast(`Failed to update category status: ${err.message}`, 'error');
         }
       }
 
@@ -5008,6 +5126,7 @@
           if (typeof dbFetchCategories === 'function') {
             this.categories = await dbFetchCategories();
             this.renderCategoriesView();
+            this.renderCategorySettingsBadges();
             this.populateCategoryDropdowns();
             this.updateBadges();
             this.showToast(`Supabase synchronized! ${this.categories.length} active collections loaded.`, 'success');
@@ -5025,15 +5144,17 @@
         const nameInput = document.getElementById('catName');
         const orderInput = document.getElementById('catDisplayOrder');
         const imgInput = document.getElementById('catImage');
+        const activeCheck = document.getElementById('catActive');
 
         if (catId) {
           const cat = this.categories.find(c => c.id === catId);
           if (cat) {
-            title.textContent = 'Edit Fragrance Category';
+            title.textContent = 'Manage Fragrance Category';
             editId.value = cat.id;
             nameInput.value = cat.name || '';
             orderInput.value = cat.display_order !== undefined ? cat.display_order : 0;
             imgInput.value = cat.image || '';
+            if (activeCheck) activeCheck.checked = cat.active !== false;
           }
         } else {
           title.textContent = 'Create New Category';
@@ -5041,6 +5162,7 @@
           nameInput.value = '';
           orderInput.value = (this.categories && this.categories.length > 0) ? this.categories.length + 1 : 1;
           imgInput.value = '';
+          if (activeCheck) activeCheck.checked = true;
         }
 
         this.previewCategoryImage();
@@ -5089,6 +5211,7 @@
         const name = document.getElementById('catName').value.trim();
         const order = parseInt(document.getElementById('catDisplayOrder').value, 10) || 0;
         const image = document.getElementById('catImage').value.trim() || 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=400&q=80';
+        const active = document.getElementById('catActive') ? document.getElementById('catActive').checked : true;
 
         if (!name) {
           this.showToast('Please enter a category name.', 'error');
@@ -5104,10 +5227,10 @@
 
         try {
           if (editId) {
-            await dbUpdateCategory(editId, { name, display_order: order, image });
+            await dbUpdateCategory(editId, { name, display_order: order, image, active });
             this.showToast(`Category "${name}" updated successfully!`, 'success');
           } else {
-            await dbCreateCategory({ name, display_order: order, image });
+            await dbCreateCategory({ name, display_order: order, image, active });
             this.showToast(`Category "${name}" created successfully!`, 'success');
           }
 
@@ -5116,6 +5239,7 @@
           }
           this.closeCategoryModal();
           this.renderCategoriesView();
+          this.renderCategorySettingsBadges();
           this.populateCategoryDropdowns();
           this.updateBadges();
         } catch (err) {
@@ -5153,6 +5277,7 @@
             this.categories = await dbFetchCategories();
           }
           this.renderCategoriesView();
+          this.renderCategorySettingsBadges();
           this.populateCategoryDropdowns();
           this.updateBadges();
         } catch (err) {

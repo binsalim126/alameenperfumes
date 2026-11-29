@@ -2559,7 +2559,7 @@
         }
         if (!cats || cats.length === 0) cats = window.DEFAULT_CATEGORIES || CATEGORIES;
 
-        container.innerHTML = cats.map(cat => `
+        container.innerHTML = cats.filter(c => c.active !== false).map(cat => `
           <div class="category-circle-card" onclick="window.location.href='shop.html?category=${encodeURIComponent(cat.name)}'">
             <div class="category-circle-img-wrap">
               <img src="${cat.image || 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=400&q=80'}" alt="${cat.name}" class="category-circle-img" loading="lazy">

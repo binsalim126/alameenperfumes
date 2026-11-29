@@ -98,7 +98,8 @@ const CATEGORIES = [
   { id: "cat_women", name: "Women", image: "https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=400&q=80", display_order: 4 },
   { id: "cat_unisex", name: "Unisex", image: "https://images.unsplash.com/photo-1595425970377-c9703cf48b6d?auto=format&fit=crop&w=400&q=80", display_order: 5 },
   { id: "cat_gift_sets", name: "Gift Sets", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 6 },
-  { id: "cat_miniatures", name: "Miniatures", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 7 }
+  { id: "cat_miniatures", name: "Miniatures", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 7 },
+  { id: "cat_body_mists", name: "Body Mists", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 8 }
 ];
 
 const DEFAULT_CATEGORIES = [
@@ -108,7 +109,8 @@ const DEFAULT_CATEGORIES = [
   { id: "cat_women", name: "Women", image: "https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=400&q=80", display_order: 4 },
   { id: "cat_unisex", name: "Unisex", image: "https://images.unsplash.com/photo-1595425970377-c9703cf48b6d?auto=format&fit=crop&w=400&q=80", display_order: 5 },
   { id: "cat_gift_sets", name: "Gift Sets", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 6 },
-  { id: "cat_miniatures", name: "Miniatures", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 7 }
+  { id: "cat_miniatures", name: "Miniatures", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 7 },
+  { id: "cat_body_mists", name: "Body Mists", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 8 }
 ];
 
 // 4 Authentic Al-Ameen Flagship Creations for Manual DB Seeding
@@ -1208,14 +1210,11 @@ async function dbCreateCategory(categoryObj) {
     created_at: new Date().toISOString()
   };
 
-  try {
-    const sb = getSupabase();
-    const { error } = await sb.from('categories').upsert([newCat]);
-    if (error) {
-      console.warn('[dbCreateCategory Supabase notice]', error.message);
-    }
-  } catch (e) {
-    console.warn('[dbCreateCategory exception]', e);
+  const sb = getSupabase();
+  const { data, error } = await sb.from('categories').upsert([newCat]).select();
+  if (error) {
+    console.error('[dbCreateCategory Supabase error]', error);
+    throw new Error(error.message || 'Supabase category insert failed');
   }
 
   // Update local storage cache
@@ -1247,14 +1246,11 @@ async function dbUpdateCategory(id, updates) {
   if (cleanUpdates.name) cleanUpdates.name = cleanUpdates.name.trim();
   if (cleanUpdates.display_order !== undefined) cleanUpdates.display_order = parseInt(cleanUpdates.display_order, 10) || 0;
 
-  try {
-    const sb = getSupabase();
-    const { error } = await sb.from('categories').update(cleanUpdates).eq('id', id);
-    if (error) {
-      console.warn('[dbUpdateCategory Supabase notice]', error.message);
-    }
-  } catch (e) {
-    console.warn('[dbUpdateCategory exception]', e);
+  const sb = getSupabase();
+  const { error } = await sb.from('categories').update(cleanUpdates).eq('id', id);
+  if (error) {
+    console.error('[dbUpdateCategory Supabase error]', error);
+    throw new Error(error.message || 'Supabase category update failed');
   }
 
   // Update local cache
@@ -1278,17 +1274,23 @@ async function dbUpdateCategory(id, updates) {
   return true;
 }
 
-async function dbDeleteCategory(id) {
-  if (!id) throw new Error('Category ID is required for deletion.');
+async function dbDeleteCategory(id, name = null) {
+  if (!id && !name) throw new Error('Category ID or Name is required for deletion.');
 
-  try {
-    const sb = getSupabase();
-    const { error } = await sb.from('categories').delete().eq('id', id);
-    if (error) {
-      console.warn('[dbDeleteCategory Supabase notice]', error.message);
-    }
-  } catch (e) {
-    console.warn('[dbDeleteCategory exception]', e);
+  const sb = getSupabase();
+  let query = sb.from('categories').delete();
+  if (id && name) {
+    query = query.or(`id.eq.${id},name.eq.${name}`);
+  } else if (id) {
+    query = query.eq('id', id);
+  } else {
+    query = query.eq('name', name);
+  }
+
+  const { error } = await query;
+  if (error) {
+    console.error('[dbDeleteCategory Supabase error]', error);
+    throw new Error(error.message || 'Supabase category deletion failed');
   }
 
   // Update local cache
@@ -1296,7 +1298,7 @@ async function dbDeleteCategory(id) {
     let current = [];
     const raw = localStorage.getItem('alameen_categories');
     if (raw) current = JSON.parse(raw);
-    current = current.filter(c => c.id !== id);
+    current = current.filter(c => c.id !== id && (!name || c.name.toLowerCase() !== name.toLowerCase()));
     localStorage.setItem('alameen_categories', JSON.stringify(current));
     window.activeCategories = current;
     window.CATEGORIES = [

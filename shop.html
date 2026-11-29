@@ -1640,10 +1640,10 @@
         const container = document.getElementById('categoryChips');
         if (!container) return;
 
-        // Extract all unique categories present in the products list + standard categories
+        // Extract all unique categories present in the products list + standard active categories
         const catMap = new Map();
         const cats = (window.activeCategories && window.activeCategories.length > 0) ? window.activeCategories : (window.DEFAULT_CATEGORIES || CATEGORIES);
-        cats.forEach(c => catMap.set(c.name.toLowerCase(), c.name));
+        cats.filter(c => c.active !== false).forEach(c => catMap.set(c.name.toLowerCase(), c.name));
         (this.products || []).forEach(p => {
           if (p.category && !catMap.has(p.category.toLowerCase())) {
             catMap.set(p.category.toLowerCase(), p.category);

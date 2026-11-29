@@ -91,14 +91,24 @@ const DEFAULT_SETTINGS = {
 
 // Default Categories for UI Carousel & Filters (100% Authentic Attar & Luxury Perfume Flacons)
 const CATEGORIES = [
-  { name: "All", image: "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=400&q=80" },
-  { name: "Luxury", image: "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=400&q=80" },
-  { name: "Attars", image: "https://images.unsplash.com/photo-1547887537-6158d64c35b3?auto=format&fit=crop&w=400&q=80" },
-  { name: "Men", image: "https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=400&q=80" },
-  { name: "Women", image: "https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=400&q=80" },
-  { name: "Unisex", image: "https://images.unsplash.com/photo-1595425970377-c9703cf48b6d?auto=format&fit=crop&w=400&q=80" },
-  { name: "Gift Sets", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80" },
-  { name: "Miniatures", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80" }
+  { id: "cat_all", name: "All", image: "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=400&q=80", display_order: 0 },
+  { id: "cat_luxury", name: "Luxury", image: "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=400&q=80", display_order: 1 },
+  { id: "cat_attars", name: "Attars", image: "https://images.unsplash.com/photo-1547887537-6158d64c35b3?auto=format&fit=crop&w=400&q=80", display_order: 2 },
+  { id: "cat_men", name: "Men", image: "https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=400&q=80", display_order: 3 },
+  { id: "cat_women", name: "Women", image: "https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=400&q=80", display_order: 4 },
+  { id: "cat_unisex", name: "Unisex", image: "https://images.unsplash.com/photo-1595425970377-c9703cf48b6d?auto=format&fit=crop&w=400&q=80", display_order: 5 },
+  { id: "cat_gift_sets", name: "Gift Sets", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 6 },
+  { id: "cat_miniatures", name: "Miniatures", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 7 }
+];
+
+const DEFAULT_CATEGORIES = [
+  { id: "cat_luxury", name: "Luxury", image: "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=400&q=80", display_order: 1 },
+  { id: "cat_attars", name: "Attars", image: "https://images.unsplash.com/photo-1547887537-6158d64c35b3?auto=format&fit=crop&w=400&q=80", display_order: 2 },
+  { id: "cat_men", name: "Men", image: "https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=400&q=80", display_order: 3 },
+  { id: "cat_women", name: "Women", image: "https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=400&q=80", display_order: 4 },
+  { id: "cat_unisex", name: "Unisex", image: "https://images.unsplash.com/photo-1595425970377-c9703cf48b6d?auto=format&fit=crop&w=400&q=80", display_order: 5 },
+  { id: "cat_gift_sets", name: "Gift Sets", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 6 },
+  { id: "cat_miniatures", name: "Miniatures", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 7 }
 ];
 
 // 4 Authentic Al-Ameen Flagship Creations for Manual DB Seeding
@@ -1127,6 +1137,180 @@ async function dbSeedFlagshipProductsToSupabase() {
 }
 
 // ==========================================================================
+// 4B. DYNAMIC CATEGORIES MANAGEMENT (Create, Read, Update, Delete)
+// ==========================================================================
+
+async function dbFetchCategories() {
+  let cached = [];
+  try {
+    const raw = localStorage.getItem('alameen_categories');
+    if (raw) cached = JSON.parse(raw);
+  } catch (e) {}
+
+  try {
+    const sb = getSupabase();
+    const { data, error } = await sb
+      .from('categories')
+      .select('*')
+      .order('display_order', { ascending: true });
+
+    if (!error && Array.isArray(data)) {
+      // Filter out internal system keys like sys_site_settings or sys_admin_auth
+      const valid = data.filter(c => c && c.id && !c.id.startsWith('sys_') && !(c.name && c.name.startsWith('__')));
+      
+      if (valid.length > 0) {
+        localStorage.setItem('alameen_categories', JSON.stringify(valid));
+        window.activeCategories = valid;
+        window.CATEGORIES = [
+          { id: "cat_all", name: "All", image: valid[0]?.image || "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=400&q=80", display_order: 0 },
+          ...valid
+        ];
+        return valid;
+      } else {
+        // Table is empty of user categories, auto-seed default categories into Supabase
+        try {
+          await sb.from('categories').upsert(DEFAULT_CATEGORIES);
+        } catch (seedErr) {}
+        localStorage.setItem('alameen_categories', JSON.stringify(DEFAULT_CATEGORIES));
+        window.activeCategories = DEFAULT_CATEGORIES;
+        window.CATEGORIES = [
+          { id: "cat_all", name: "All", image: DEFAULT_CATEGORIES[0].image, display_order: 0 },
+          ...DEFAULT_CATEGORIES
+        ];
+        return DEFAULT_CATEGORIES;
+      }
+    }
+  } catch (err) {
+    console.warn('[Supabase dbFetchCategories exception]', err);
+  }
+
+  // Fallback to cache or DEFAULT_CATEGORIES
+  const fallback = (cached && cached.length > 0) ? cached : DEFAULT_CATEGORIES;
+  window.activeCategories = fallback;
+  window.CATEGORIES = [
+    { id: "cat_all", name: "All", image: fallback[0]?.image || DEFAULT_CATEGORIES[0].image, display_order: 0 },
+    ...fallback
+  ];
+  return fallback;
+}
+
+async function dbCreateCategory(categoryObj) {
+  if (!categoryObj || !categoryObj.name || !categoryObj.name.trim()) {
+    throw new Error('Category name is required.');
+  }
+  const cleanName = categoryObj.name.trim();
+  const id = categoryObj.id || ('cat_' + cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Math.random().toString(36).substring(2, 6));
+  const newCat = {
+    id: id,
+    name: cleanName,
+    image: categoryObj.image && categoryObj.image.trim() ? categoryObj.image.trim() : 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=400&q=80',
+    display_order: Number.isInteger(categoryObj.display_order) ? categoryObj.display_order : (categoryObj.display_order ? parseInt(categoryObj.display_order, 10) : 0),
+    created_at: new Date().toISOString()
+  };
+
+  try {
+    const sb = getSupabase();
+    const { error } = await sb.from('categories').upsert([newCat]);
+    if (error) {
+      console.warn('[dbCreateCategory Supabase notice]', error.message);
+    }
+  } catch (e) {
+    console.warn('[dbCreateCategory exception]', e);
+  }
+
+  // Update local storage cache
+  try {
+    let current = [];
+    const raw = localStorage.getItem('alameen_categories');
+    if (raw) current = JSON.parse(raw);
+    const existingIdx = current.findIndex(c => c.id === newCat.id || c.name.toLowerCase() === newCat.name.toLowerCase());
+    if (existingIdx >= 0) {
+      current[existingIdx] = newCat;
+    } else {
+      current.push(newCat);
+    }
+    current.sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
+    localStorage.setItem('alameen_categories', JSON.stringify(current));
+    window.activeCategories = current;
+    window.CATEGORIES = [
+      { id: "cat_all", name: "All", image: current[0]?.image || DEFAULT_CATEGORIES[0].image, display_order: 0 },
+      ...current
+    ];
+  } catch (e) {}
+
+  return newCat;
+}
+
+async function dbUpdateCategory(id, updates) {
+  if (!id) throw new Error('Category ID is required for update.');
+  const cleanUpdates = { ...updates };
+  if (cleanUpdates.name) cleanUpdates.name = cleanUpdates.name.trim();
+  if (cleanUpdates.display_order !== undefined) cleanUpdates.display_order = parseInt(cleanUpdates.display_order, 10) || 0;
+
+  try {
+    const sb = getSupabase();
+    const { error } = await sb.from('categories').update(cleanUpdates).eq('id', id);
+    if (error) {
+      console.warn('[dbUpdateCategory Supabase notice]', error.message);
+    }
+  } catch (e) {
+    console.warn('[dbUpdateCategory exception]', e);
+  }
+
+  // Update local cache
+  try {
+    let current = [];
+    const raw = localStorage.getItem('alameen_categories');
+    if (raw) current = JSON.parse(raw);
+    const idx = current.findIndex(c => c.id === id);
+    if (idx >= 0) {
+      current[idx] = { ...current[idx], ...cleanUpdates };
+      current.sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
+      localStorage.setItem('alameen_categories', JSON.stringify(current));
+      window.activeCategories = current;
+      window.CATEGORIES = [
+        { id: "cat_all", name: "All", image: current[0]?.image || DEFAULT_CATEGORIES[0].image, display_order: 0 },
+        ...current
+      ];
+    }
+  } catch (e) {}
+
+  return true;
+}
+
+async function dbDeleteCategory(id) {
+  if (!id) throw new Error('Category ID is required for deletion.');
+
+  try {
+    const sb = getSupabase();
+    const { error } = await sb.from('categories').delete().eq('id', id);
+    if (error) {
+      console.warn('[dbDeleteCategory Supabase notice]', error.message);
+    }
+  } catch (e) {
+    console.warn('[dbDeleteCategory exception]', e);
+  }
+
+  // Update local cache
+  try {
+    let current = [];
+    const raw = localStorage.getItem('alameen_categories');
+    if (raw) current = JSON.parse(raw);
+    current = current.filter(c => c.id !== id);
+    localStorage.setItem('alameen_categories', JSON.stringify(current));
+    window.activeCategories = current;
+    window.CATEGORIES = [
+      { id: "cat_all", name: "All", image: current[0]?.image || DEFAULT_CATEGORIES[0].image, display_order: 0 },
+      ...current
+    ];
+  } catch (e) {}
+
+  return true;
+}
+
+
+
+// ==========================================================================
 // 5. SUPABASE REALTIME SUBSCRIPTION ENGINE (Requirement 4)
 // ==========================================================================
 
@@ -1315,6 +1499,12 @@ window.uploadImageToSupabase = uploadImageToSupabase;
 window.calculateProductPrice = calculateProductPrice;
 window.getClientSession = getClientSession;
 window.setClientSession = setClientSession;
+window.CATEGORIES = CATEGORIES;
+window.DEFAULT_CATEGORIES = DEFAULT_CATEGORIES;
+window.dbFetchCategories = dbFetchCategories;
+window.dbCreateCategory = dbCreateCategory;
+window.dbUpdateCategory = dbUpdateCategory;
+window.dbDeleteCategory = dbDeleteCategory;
 
 // ==========================================================================
 // 6. GLOBAL LUXURY TOP-STACKED TOAST NOTIFICATION SYSTEM (BUG 1 FIX)

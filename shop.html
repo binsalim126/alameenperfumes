@@ -1529,9 +1529,10 @@
         }
 
         try {
-          const [productsData, settingsData] = await Promise.all([
+          const [productsData, settingsData, categoriesData] = await Promise.all([
             dbFetchProducts(),
-            dbFetchSettings()
+            dbFetchSettings(),
+            (typeof dbFetchCategories === 'function') ? dbFetchCategories() : []
           ]);
 
           this.products = productsData || [];
@@ -1588,6 +1589,17 @@
         });
         if (setChannel) this.realtimeChannels.push(setChannel);
 
+        const catChannel = initSupabaseRealtime('categories', async (payload) => {
+          console.log('[Shop Realtime] Categories update detected:', payload.eventType);
+          try {
+            if (typeof dbFetchCategories === 'function') {
+              await dbFetchCategories();
+              this.renderCategoryChips();
+            }
+          } catch (e) {}
+        });
+        if (catChannel) this.realtimeChannels.push(catChannel);
+
         window.addEventListener('beforeunload', () => {
           this.realtimeChannels.forEach(ch => removeSupabaseRealtime(ch));
         });
@@ -1630,7 +1642,8 @@
 
         // Extract all unique categories present in the products list + standard categories
         const catMap = new Map();
-        CATEGORIES.forEach(c => catMap.set(c.name.toLowerCase(), c.name));
+        const cats = (window.activeCategories && window.activeCategories.length > 0) ? window.activeCategories : (window.DEFAULT_CATEGORIES || CATEGORIES);
+        cats.forEach(c => catMap.set(c.name.toLowerCase(), c.name));
         (this.products || []).forEach(p => {
           if (p.category && !catMap.has(p.category.toLowerCase())) {
             catMap.set(p.category.toLowerCase(), p.category);

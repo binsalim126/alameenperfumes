@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    AL-AMEEN PERFUMES - CORE STATE, DATABASE & REALTIME ENGINE
    Shared across index.html, shop.html, about.html, contact.html, and admin.html
    ========================================================================== */
@@ -99,7 +99,8 @@ const CATEGORIES = [
   { id: "cat_unisex", name: "Unisex", image: "https://images.unsplash.com/photo-1595425970377-c9703cf48b6d?auto=format&fit=crop&w=400&q=80", display_order: 5 },
   { id: "cat_gift_sets", name: "Gift Sets", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 6 },
   { id: "cat_miniatures", name: "Miniatures", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 7 },
-  { id: "cat_body_mists", name: "Body Mists", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 8 }
+  { id: "cat_body_mists", name: "Body Mists", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 8 },
+  { id: "cat_bakhoor", name: "Bakhoor", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 9 }
 ];
 
 const DEFAULT_CATEGORIES = [
@@ -110,7 +111,8 @@ const DEFAULT_CATEGORIES = [
   { id: "cat_unisex", name: "Unisex", image: "https://images.unsplash.com/photo-1595425970377-c9703cf48b6d?auto=format&fit=crop&w=400&q=80", display_order: 5 },
   { id: "cat_gift_sets", name: "Gift Sets", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 6 },
   { id: "cat_miniatures", name: "Miniatures", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 7 },
-  { id: "cat_body_mists", name: "Body Mists", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 8 }
+  { id: "cat_body_mists", name: "Body Mists", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 8 },
+  { id: "cat_bakhoor", name: "Bakhoor", image: "https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80", display_order: 9 }
 ];
 
 // 4 Authentic Al-Ameen Flagship Creations for Manual DB Seeding
@@ -257,6 +259,25 @@ if (typeof window.hasBottleSizesColumn === 'undefined') {
   window.hasBottleSizesColumn = false;
 }
 
+// Resolve canonical formulation group: 'attar' (Perfume Oils) | 'spray' (Spray Perfumes) | 'custom' (Custom Bakhoor Pieces)
+function getProductFormulationType(product) {
+  if (!product) return 'attar';
+  const explicit = (product.formulationType || product.formulation_type || (product.notes && product.notes.formulation_type) || '').toString().toLowerCase().trim();
+  if (explicit === 'attar' || explicit === 'spray' || explicit === 'custom') {
+    return explicit;
+  }
+  const nameStr = (product.name || '').toLowerCase();
+  const typeStr = ((product.type || '') + ' ' + (product.category || '')).toLowerCase();
+
+  if (typeStr.includes('spray') || typeStr.includes('edp') || typeStr.includes('eau de parfum') || typeStr.includes('vaporisateur') || typeStr.includes('mist') || typeStr.includes('cologne') || nameStr.includes('spray') || nameStr.includes('spry') || (nameStr.includes('perfume') && !nameStr.includes('athar'))) {
+    return 'spray';
+  }
+  if (typeStr.includes('custom') || typeStr.includes('bakhoor') || typeStr.includes('incense') || typeStr.includes('piece') || typeStr.includes('chip') || nameStr.includes('bakhoor') || nameStr.includes('incense')) {
+    return 'custom';
+  }
+  return 'attar';
+}
+
 // Dynamic bottle size generation based on product category, concentration, mode & admin configured settings
 function getProductSizes(product, customSettings = null, mode = 'retail') {
   if (!product) return [];
@@ -308,9 +329,8 @@ function getProductSizes(product, customSettings = null, mode = 'retail') {
   }
 
   if (retailList !== null) {
-    // Only return bottle sizes where price > 0 (omits unpriced sizes)
-    const cleanRetail = retailList.filter(s => s && s.size && s.size !== '500ml' && Number(s.price) > 0);
-    if (cleanRetail.length > 0) return cleanRetail;
+    // Only return bottle sizes where price > 0 (omits unpriced sizes; returns [] if none priced)
+    return retailList.filter(s => s && s.size && s.size !== '500ml' && Number(s.price) > 0);
   }
 
   const basePrice = Number(product.retailPrice || product.retail_price) || 499;
@@ -385,7 +405,7 @@ function formatProductFromRow(row) {
   if (!row) return null;
   let rawRetailSizes = (Array.isArray(row.bottle_sizes) && row.bottle_sizes.length > 0)
     ? row.bottle_sizes
-    : (row.notes && Array.isArray(row.notes.bottle_sizes) && row.notes.bottle_sizes.length > 0)
+    : (row.notes && Array.isArray(row.notes.bottle_sizes))
       ? row.notes.bottle_sizes
       : getProductSizes({
           type: row.type,
@@ -398,6 +418,9 @@ function formatProductFromRow(row) {
   if (Array.isArray(rawRetailSizes)) {
     rawRetailSizes = rawRetailSizes.filter(s => s && s.size && Number(s.price) > 0);
   }
+
+  const hasExplicitWholesale = (Array.isArray(row.wholesale_sizes) && row.wholesale_sizes.length > 0)
+    || (row.notes && Array.isArray(row.notes.wholesale_sizes));
 
   let rawWholesaleSizes = (Array.isArray(row.wholesale_sizes) && row.wholesale_sizes.length > 0)
     ? row.wholesale_sizes
@@ -417,17 +440,18 @@ function formatProductFromRow(row) {
   }
 
   const baseRetail = (rawRetailSizes && rawRetailSizes[0]?.price) || Number(row.retail_price) || 0;
-  const baseWholesale = Number(row.wholesale_price)
-    || (row.notes && row.notes.wholesale_price)
-    || (rawWholesaleSizes && rawWholesaleSizes[0]?.price)
+  const baseWholesale = (rawWholesaleSizes && rawWholesaleSizes[0]?.price)
+    || Number(row.wholesale_price)
+    || (row.notes && Number(row.notes.wholesale_price))
     || (row.wholesale_tiers && row.wholesale_tiers[0]?.price)
-    || (baseRetail > 0 ? Math.round(baseRetail * 2.2) : 0);
+    || (hasExplicitWholesale ? 0 : (baseRetail > 0 ? Math.round(baseRetail * 2.2) : 0));
 
   return {
     id: row.id,
     name: row.name || 'Unnamed Perfume',
     category: row.category || 'Luxury',
     type: row.type || 'Pure Concentrated Oil',
+    formulationType: getProductFormulationType(row),
     size: row.size || (rawRetailSizes && rawRetailSizes[0]?.size ? rawRetailSizes[0].size : '3ml'),
     bottleSizes: rawRetailSizes,
     wholesaleSizes: rawWholesaleSizes,
@@ -454,22 +478,31 @@ function formatProductFromRow(row) {
 function formatProductToRow(product) {
   const retail = Number(product.retailPrice) || 0;
   const sizes = Array.isArray(product.bottleSizes) ? product.bottleSizes.filter(s => s && s.size && Number(s.price) > 0) : getProductSizes(product, null, 'retail');
-  const wholesaleSizes = Array.isArray(product.wholesaleSizes) ? product.wholesaleSizes.filter(s => s && s.size && Number(s.price) > 0) : getProductSizes(product, null, 'wholesale');
-  const baseWholesalePrice = Number(product.wholesalePrice) || (wholesaleSizes[0]?.price) || (retail > 0 ? Math.round(retail * 2.2) : 0);
+  const hasExplicitWholesale = Array.isArray(product.wholesaleSizes);
+  const wholesaleSizes = hasExplicitWholesale ? product.wholesaleSizes.filter(s => s && s.size && Number(s.price) > 0) : getProductSizes(product, null, 'wholesale');
+  const baseWholesalePrice = (wholesaleSizes[0]?.price) || Number(product.wholesalePrice) || (hasExplicitWholesale ? 0 : (retail > 0 ? Math.round(retail * 2.2) : 0));
   
   // Preserve bottle_sizes and wholesale_sizes inside notes JSON so sizes are ALWAYS safely preserved
+  const canonicalFormType = getProductFormulationType(product);
   const notesObj = (product.notes && typeof product.notes === 'object') ? { ...product.notes } : { top: '', heart: '', base: '' };
   notesObj.bottle_sizes = sizes;
   notesObj.retail_sizes = sizes;
   notesObj.wholesale_sizes = wholesaleSizes;
   notesObj.wholesale_price = baseWholesalePrice;
-  notesObj.wholesale_price = baseWholesalePrice;
+  notesObj.formulation_type = canonicalFormType;
+
+  let canonicalTypeTitle = product.type;
+  if (!canonicalTypeTitle || canonicalTypeTitle === 'Pure Concentrated Oil' || canonicalTypeTitle === 'Eau de Parfum' || canonicalTypeTitle === 'Custom Formulation') {
+    canonicalTypeTitle = (canonicalFormType === 'spray')
+      ? 'Spray / Eau de Parfum'
+      : ((canonicalFormType === 'custom') ? 'Custom / Bakhoor Pieces' : 'Attar / Concentrated Oil');
+  }
 
   const row = {
     id: product.id,
     name: product.name,
     category: product.category,
-    type: product.type || 'Pure Concentrated Oil',
+    type: canonicalTypeTitle,
     size: product.size || (sizes[0]?.size || '3ml'),
     rating: Number(product.rating) || 5.0,
     reviews: Number(product.reviews) || 0,
@@ -500,6 +533,9 @@ function formatProductToRow(product) {
   }
   if (window.hasWholesaleSizesColumn === true) {
     row.wholesale_sizes = wholesaleSizes;
+  }
+  if (window.hasFormulationTypeColumn !== false) {
+    row.formulation_type = canonicalFormType;
   }
 
   return row;
@@ -658,7 +694,7 @@ async function dbCreateProduct(product) {
     .select();
 
   // Graceful fallback if optional columns do not exist in Supabase schema (PGRST204)
-  if (error && (error.code === 'PGRST204' || (error.message && (error.message.toLowerCase().includes('column') || error.message.toLowerCase().includes('bottle_sizes') || error.message.toLowerCase().includes('wholesale'))))) {
+  if (error && (error.code === 'PGRST204' || (error.message && (error.message.toLowerCase().includes('column') || error.message.toLowerCase().includes('bottle_sizes') || error.message.toLowerCase().includes('wholesale') || error.message.toLowerCase().includes('formulation_type'))))) {
     console.warn('[Supabase Fallback] Schema cache mismatch. Retrying insert with universal core columns...');
     window.hasBottleSizesColumn = false;
     window.hasWholesalePriceColumn = false;
@@ -667,6 +703,7 @@ async function dbCreateProduct(product) {
     delete fallbackPayload.bottle_sizes;
     delete fallbackPayload.wholesale_price;
     delete fallbackPayload.wholesale_sizes;
+    delete fallbackPayload.formulation_type;
     
     // Explicitly select only universal columns to prevent PostgREST from failing on stale column cache
     const retry = await sb.from('products')
@@ -716,7 +753,7 @@ async function dbBatchCreateProducts(products) {
     .select();
 
   // Graceful fallback if optional columns do not exist in Supabase schema (PGRST204)
-  if (error && (error.code === 'PGRST204' || (error.message && (error.message.toLowerCase().includes('column') || error.message.toLowerCase().includes('bottle_sizes') || error.message.toLowerCase().includes('wholesale'))))) {
+  if (error && (error.code === 'PGRST204' || (error.message && (error.message.toLowerCase().includes('column') || error.message.toLowerCase().includes('bottle_sizes') || error.message.toLowerCase().includes('wholesale') || error.message.toLowerCase().includes('formulation_type'))))) {
     console.warn('[Supabase Fallback] Schema cache mismatch during batch upsert. Retrying with universal core columns...');
     window.hasBottleSizesColumn = false;
     window.hasWholesalePriceColumn = false;
@@ -764,7 +801,7 @@ async function dbUpdateProduct(product) {
     .select();
 
   // Graceful fallback if optional columns do not exist in Supabase schema (PGRST204)
-  if (error && (error.code === 'PGRST204' || (error.message && (error.message.toLowerCase().includes('column') || error.message.toLowerCase().includes('bottle_sizes') || error.message.toLowerCase().includes('wholesale'))))) {
+  if (error && (error.code === 'PGRST204' || (error.message && (error.message.toLowerCase().includes('column') || error.message.toLowerCase().includes('bottle_sizes') || error.message.toLowerCase().includes('wholesale') || error.message.toLowerCase().includes('formulation_type'))))) {
     console.warn('[Supabase Fallback] Schema cache mismatch. Retrying update with universal core columns...');
     window.hasBottleSizesColumn = false;
     window.hasWholesalePriceColumn = false;
@@ -773,6 +810,7 @@ async function dbUpdateProduct(product) {
     delete fallbackPayload.bottle_sizes;
     delete fallbackPayload.wholesale_price;
     delete fallbackPayload.wholesale_sizes;
+    delete fallbackPayload.formulation_type;
     
     // Explicitly select only universal columns
     const retry = await sb.from('products')
@@ -1414,8 +1452,8 @@ function calculateProductPrice(product, mode = 'retail', qty = 1, settings = nul
   }
 
   const activeSizeName = sizeObj ? sizeObj.size : resolvedDefaultSize;
-  const baseRate = sizeObj ? Number(sizeObj.price) : (isWholesale ? (Number(product.wholesalePrice) || 999) : (Number(product.retailPrice) || 499));
-  const baseMrp = sizeObj ? Number(sizeObj.mrp) : (Number(product.mrp) || Math.round(baseRate * 1.4));
+  const baseRate = sizeObj ? Number(sizeObj.price) : 0;
+  const baseMrp = sizeObj ? Number(sizeObj.mrp) : 0;
 
   let isOfferActive = settings.offer_enabled && settings.offer_discount_percent > 0;
   if (isOfferActive && settings.offer_applies_to) {
@@ -1510,6 +1548,7 @@ window.getCartForMode = getCartForMode;
 window.setCartForMode = setCartForMode;
 window.getCartCount = getCartCount;
 window.getProductSizes = getProductSizes;
+window.getProductFormulationType = getProductFormulationType;
 window.calculateTiersFromRetail = calculateTiersFromRetail;
 window.dbFetchProducts = dbFetchProducts;
 window.dbFetchOrders = dbFetchOrders;

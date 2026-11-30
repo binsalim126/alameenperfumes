@@ -1748,7 +1748,8 @@
 
         grid.innerHTML = list.map(product => {
           const availableSizes = getProductSizes(product, this.settings, this.mode);
-          const defaultSize = (this.mode === 'wholesale') ? '50ml' : (availableSizes[0]?.size || '3ml');
+          const hasSizes = availableSizes.length > 0;
+          const defaultSize = availableSizes[0]?.size || (this.mode === 'wholesale' ? '50ml' : '3ml');
           const pricing = calculateProductPrice(product, this.mode, 1, this.settings, defaultSize);
           const isWish = this.wishlist.includes(product.id);
           const imgUrl = (product.images && product.images.length > 0 && product.images[0]) ? product.images[0] : 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=800&q=80';
@@ -1766,19 +1767,19 @@
               <div class="card-body">
                 <div class="card-meta">
                   <span class="card-category">${product.category}</span>
-                  <span class="card-size" id="shop-card-size-label-${product.id}">${defaultSize}</span>
+                  <span class="card-size" id="shop-card-size-label-${product.id}">${hasSizes ? defaultSize : 'Retail Only'}</span>
                 </div>
                 <h3 class="card-title">${product.name}</h3>
 
-                <!-- Bottle Size Selection Pills -->
-                <div class="card-sizes-row" style="display:flex; gap:6px; margin:8px 0 10px; flex-wrap:wrap;">
-                  ${availableSizes.map((s, idx) => `
+                <!-- Bottle Size Selection Pills (only sizes with entered rates) -->
+                <div class="card-sizes-row" style="display:flex; gap:6px; margin:8px 0 10px; flex-wrap:wrap; min-height:26px;">
+                  ${hasSizes ? availableSizes.map((s, idx) => `
                     <button type="button" class="card-size-pill ${s.size === defaultSize ? 'active' : ''}" 
                       onclick="event.stopPropagation(); shopApp.selectCardSize('${product.id}', '${s.size}', this)"
                       style="padding:3px 9px; font-size:0.74rem; font-weight:700; border-radius:12px; border:1.5px solid ${s.size === defaultSize ? 'var(--gold-500)' : 'var(--green-200)'}; background:${s.size === defaultSize ? 'var(--gold-100)' : 'transparent'}; color:var(--green-950); cursor:pointer;">
                       ${s.size}
                     </button>
-                  `).join('')}
+                  `).join('') : `<span style="font-size:0.74rem; color:var(--text-light); font-style:italic;">Retail formulation only</span>`}
                 </div>
 
                 <div class="card-rating-row">
@@ -1788,15 +1789,25 @@
 
                 <div class="card-footer">
                   <div class="price-row" id="shop-price-box-${product.id}">
-                    <span class="price-current">₹${pricing.unitPrice.toLocaleString('en-IN')}</span>
-                    ${pricing.isOffer ? `<span class="price-mrp">₹${pricing.originalPrice.toLocaleString('en-IN')}</span>` : `<span class="price-mrp">₹${pricing.mrp.toLocaleString('en-IN')}</span>`}
+                    ${hasSizes ? `
+                      <span class="price-current">₹${pricing.unitPrice.toLocaleString('en-IN')}</span>
+                      ${pricing.isOffer ? `<span class="price-mrp">₹${pricing.originalPrice.toLocaleString('en-IN')}</span>` : `<span class="price-mrp">₹${pricing.mrp.toLocaleString('en-IN')}</span>`}
+                    ` : `
+                      <span class="price-current" style="font-size:0.88rem; color:var(--text-light);">Retail Only</span>
+                    `}
                   </div>
 
-                  <!-- Longer Button with Writing (Img 4 Fix) -->
-                  <button type="button" class="card-add-btn" id="shop-addbtn-${product.id}" data-size="${defaultSize}" onclick="event.stopPropagation(); shopApp.addToCart('${product.id}', null, this.getAttribute('data-size'))">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
-                    <span>Add to Bag</span>
-                  </button>
+                  <!-- Button -->
+                  ${hasSizes ? `
+                    <button type="button" class="card-add-btn" id="shop-addbtn-${product.id}" data-size="${defaultSize}" onclick="event.stopPropagation(); shopApp.addToCart('${product.id}', null, this.getAttribute('data-size'))">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                      <span>Add to Bag</span>
+                    </button>
+                  ` : `
+                    <button type="button" class="card-add-btn" style="opacity:0.6; cursor:not-allowed;" disabled>
+                      <span>Retail Only</span>
+                    </button>
+                  `}
                 </div>
               </div>
             </div>
@@ -1847,7 +1858,8 @@
         const product = this.products.find(p => p.id === productId);
         if (!product) return;
         const availableSizes = getProductSizes(product, this.settings, this.mode);
-        const defaultSize = (this.mode === 'wholesale') ? '50ml' : (availableSizes[0]?.size || '3ml');
+        const hasSizes = availableSizes.length > 0;
+        const defaultSize = availableSizes[0]?.size || (this.mode === 'wholesale' ? '50ml' : '3ml');
         this.modalSelectedSize = defaultSize;
         const pricing = calculateProductPrice(product, this.mode, 1, this.settings, defaultSize);
         const modal = document.getElementById('pdpModalContent');
@@ -1872,14 +1884,14 @@
           <div style="margin-bottom:16px;">
             <label style="font-size:0.75rem; font-weight:800; color:var(--green-950); text-transform:uppercase; letter-spacing:0.04em; display:block; margin-bottom:6px;">Select Flacon Size:</label>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              ${availableSizes.map(s => `
+              ${hasSizes ? availableSizes.map(s => `
                 <button type="button" class="modal-size-pill ${s.size === defaultSize ? 'active' : ''}" 
                   id="modal-size-${s.size}"
                   onclick="shopApp.selectModalSize('${product.id}', '${s.size}')"
                   style="padding:6px 14px; font-size:0.82rem; font-weight:700; border-radius:10px; border:1.5px solid ${s.size === defaultSize ? 'var(--gold-500)' : 'var(--green-200)'}; background:${s.size === defaultSize ? 'var(--gold-100)' : '#FFFFFF'}; color:var(--green-950); cursor:pointer;">
                   ${s.size}
                 </button>
-              `).join('')}
+              `).join('') : `<span style="font-size:0.8rem; color:var(--text-light); font-style:italic;">Formulation available in Retail only</span>`}
             </div>
           </div>
 
@@ -1911,14 +1923,20 @@
               </div>
             </div>
 
-            <button type="button" class="btn-primary pdp-add-to-bag-btn" onclick="shopApp.addFromModal('${product.id}')">
-              <span>Add to Bag</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="9" cy="21" r="1"></circle>
-                <circle cx="20" cy="21" r="1"></circle>
-                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-              </svg>
-            </button>
+            ${hasSizes ? `
+              <button type="button" class="btn-primary pdp-add-to-bag-btn" onclick="shopApp.addFromModal('${product.id}')">
+                <span>Add to Bag</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="9" cy="21" r="1"></circle>
+                  <circle cx="20" cy="21" r="1"></circle>
+                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                </svg>
+              </button>
+            ` : `
+              <button type="button" class="btn-primary pdp-add-to-bag-btn" style="opacity:0.6; cursor:not-allowed;" disabled>
+                <span>Retail Only</span>
+              </button>
+            `}
           </div>
         `;
 
@@ -1973,10 +1991,16 @@
       addToCart(productId, qtyToAdd = null, sizeToAdd = null) {
         const product = this.products.find(p => p.id === productId);
         if (!product) return;
+        const availableSizes = getProductSizes(product, this.settings, this.mode);
+        if (availableSizes.length === 0) {
+          if (typeof showToast === 'function') {
+            showToast(`This formulation is not available for ${this.mode === 'wholesale' ? 'Wholesale' : 'Retail'}.`, 'error');
+          }
+          return;
+        }
         const defaultQty = 1;
         const qty = qtyToAdd || defaultQty;
-        const availableSizes = getProductSizes(product, this.settings, this.mode);
-        const defaultSize = (this.mode === 'wholesale') ? '50ml' : (availableSizes[0]?.size || '3ml');
+        const defaultSize = availableSizes[0]?.size || (this.mode === 'wholesale' ? '50ml' : '3ml');
         const chosenSize = sizeToAdd || defaultSize;
 
         const activeCart = this.getActiveCart();
@@ -2115,8 +2139,12 @@
           const product = this.products.find(p => p.id === item.productId);
           if (!product) return '';
           const availableSizes = getProductSizes(product, this.settings, this.mode);
-          const defaultSize = (this.mode === 'wholesale') ? '50ml' : (availableSizes[0]?.size || '3ml');
-          const currentSize = item.selectedSize || defaultSize;
+          const defaultSize = availableSizes[0]?.size || (this.mode === 'wholesale' ? '50ml' : '3ml');
+          let currentSize = item.selectedSize || defaultSize;
+          if (availableSizes.length > 0 && !availableSizes.some(s => s.size === currentSize)) {
+            currentSize = availableSizes[0].size;
+            item.selectedSize = currentSize;
+          }
           const pricing = calculateProductPrice(product, this.mode, item.qty, this.settings, currentSize);
           overallTotal += pricing.totalPrice;
 

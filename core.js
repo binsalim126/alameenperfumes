@@ -264,23 +264,29 @@ function getProductSizes(product, customSettings = null, mode = 'retail') {
   const settings = customSettings || window.currentSettings || DEFAULT_SETTINGS;
   const typeStr = ((product.type || '') + ' ' + (product.category || '')).toLowerCase();
 
-  // WHOLESALE MODE: Permanently 50ml, 100ml, 500ml
+  // WHOLESALE MODE
   if (mode === 'wholesale') {
-    if (Array.isArray(product.wholesaleSizes) && product.wholesaleSizes.length > 0) {
-      return product.wholesaleSizes;
-    }
-    if (Array.isArray(product.wholesale_sizes) && product.wholesale_sizes.length > 0) {
-      return product.wholesale_sizes;
-    }
-    if (product.notes && Array.isArray(product.notes.wholesale_sizes) && product.notes.wholesale_sizes.length > 0) {
-      return product.notes.wholesale_sizes;
+    let wsList = null;
+    if (Array.isArray(product.wholesaleSizes)) {
+      wsList = product.wholesaleSizes;
+    } else if (Array.isArray(product.wholesale_sizes)) {
+      wsList = product.wholesale_sizes;
+    } else if (product.notes && Array.isArray(product.notes.wholesale_sizes)) {
+      wsList = product.notes.wholesale_sizes;
     }
 
-    // Default wholesale sizes: 50ml (base), 100ml, 500ml
+    if (wsList !== null) {
+      // Admin configured wholesale sizes. Return ONLY sizes with price > 0
+      return wsList.filter(s => s && s.size && Number(s.price) > 0);
+    }
+
+    // Default wholesale sizes ONLY for legacy mock items with no explicit wholesale list
     const baseRetail = Number(product.retailPrice || product.retail_price) || 499;
     const base50 = Number(product.wholesalePrice || product.wholesale_price) 
-      || (product.wholesaleTiers && product.wholesaleTiers[0]?.price) 
-      || Math.max(599, Math.round(baseRetail * 2.2));
+      || (product.wholesaleTiers && product.wholesaleTiers[0]?.price);
+    
+    if (!base50 || base50 <= 0) return [];
+
     const p100 = Math.max(999, Math.round((base50 * 1.85) / 50) * 50 - 1);
     const p500 = Math.max(3999, Math.round((base50 * 7.8) / 100) * 100 - 1);
 
@@ -291,19 +297,19 @@ function getProductSizes(product, customSettings = null, mode = 'retail') {
     ];
   }
 
-  // RETAIL MODE: 3ml, 6ml, 12ml for Attar / Concentrated Oil; 50ml, 100ml for Spray
+  // RETAIL MODE
   let retailList = null;
-  if (Array.isArray(product.bottleSizes) && product.bottleSizes.length > 0) {
+  if (Array.isArray(product.bottleSizes)) {
     retailList = product.bottleSizes;
-  } else if (Array.isArray(product.bottle_sizes) && product.bottle_sizes.length > 0) {
+  } else if (Array.isArray(product.bottle_sizes)) {
     retailList = product.bottle_sizes;
-  } else if (product.notes && Array.isArray(product.notes.bottle_sizes) && product.notes.bottle_sizes.length > 0) {
+  } else if (product.notes && Array.isArray(product.notes.bottle_sizes)) {
     retailList = product.notes.bottle_sizes;
   }
 
-  if (retailList && retailList.length > 0) {
-    // If retail list contains 500ml (erroneously mixed from wholesale), filter it out
-    const cleanRetail = retailList.filter(s => s.size !== '500ml');
+  if (retailList !== null) {
+    // Only return bottle sizes where price > 0 (omits unpriced sizes)
+    const cleanRetail = retailList.filter(s => s && s.size && s.size !== '500ml' && Number(s.price) > 0);
     if (cleanRetail.length > 0) return cleanRetail;
   }
 
@@ -377,7 +383,7 @@ if (typeof window.hasWholesaleSizesColumn === 'undefined') {
 
 function formatProductFromRow(row) {
   if (!row) return null;
-  const rawRetailSizes = (Array.isArray(row.bottle_sizes) && row.bottle_sizes.length > 0)
+  let rawRetailSizes = (Array.isArray(row.bottle_sizes) && row.bottle_sizes.length > 0)
     ? row.bottle_sizes
     : (row.notes && Array.isArray(row.notes.bottle_sizes) && row.notes.bottle_sizes.length > 0)
       ? row.notes.bottle_sizes
@@ -389,9 +395,13 @@ function formatProductFromRow(row) {
           mrp: Number(row.mrp)
         }, null, 'retail');
 
-  const rawWholesaleSizes = (Array.isArray(row.wholesale_sizes) && row.wholesale_sizes.length > 0)
+  if (Array.isArray(rawRetailSizes)) {
+    rawRetailSizes = rawRetailSizes.filter(s => s && s.size && Number(s.price) > 0);
+  }
+
+  let rawWholesaleSizes = (Array.isArray(row.wholesale_sizes) && row.wholesale_sizes.length > 0)
     ? row.wholesale_sizes
-    : (row.notes && Array.isArray(row.notes.wholesale_sizes) && row.notes.wholesale_sizes.length > 0)
+    : (row.notes && Array.isArray(row.notes.wholesale_sizes))
       ? row.notes.wholesale_sizes
       : getProductSizes({
           type: row.type,
@@ -402,19 +412,23 @@ function formatProductFromRow(row) {
           mrp: Number(row.mrp)
         }, null, 'wholesale');
 
+  if (Array.isArray(rawWholesaleSizes)) {
+    rawWholesaleSizes = rawWholesaleSizes.filter(s => s && s.size && Number(s.price) > 0);
+  }
+
   const baseRetail = (rawRetailSizes && rawRetailSizes[0]?.price) || Number(row.retail_price) || 0;
   const baseWholesale = Number(row.wholesale_price)
     || (row.notes && row.notes.wholesale_price)
     || (rawWholesaleSizes && rawWholesaleSizes[0]?.price)
     || (row.wholesale_tiers && row.wholesale_tiers[0]?.price)
-    || Math.round(baseRetail * 2.2);
+    || (baseRetail > 0 ? Math.round(baseRetail * 2.2) : 0);
 
   return {
     id: row.id,
     name: row.name || 'Unnamed Perfume',
     category: row.category || 'Luxury',
     type: row.type || 'Pure Concentrated Oil',
-    size: row.size || (rawRetailSizes[0]?.size || '3ml'),
+    size: row.size || (rawRetailSizes && rawRetailSizes[0]?.size ? rawRetailSizes[0].size : '3ml'),
     bottleSizes: rawRetailSizes,
     wholesaleSizes: rawWholesaleSizes,
     rating: Number(row.rating) || 5.0,
@@ -439,15 +453,16 @@ function formatProductFromRow(row) {
 
 function formatProductToRow(product) {
   const retail = Number(product.retailPrice) || 0;
-  const sizes = Array.isArray(product.bottleSizes) && product.bottleSizes.length > 0 ? product.bottleSizes : getProductSizes(product, null, 'retail');
-  const wholesaleSizes = Array.isArray(product.wholesaleSizes) && product.wholesaleSizes.length > 0 ? product.wholesaleSizes : getProductSizes(product, null, 'wholesale');
-  const baseWholesalePrice = Number(product.wholesalePrice) || (wholesaleSizes[0]?.price) || Math.round((retail || 499) * 2.2);
+  const sizes = Array.isArray(product.bottleSizes) ? product.bottleSizes.filter(s => s && s.size && Number(s.price) > 0) : getProductSizes(product, null, 'retail');
+  const wholesaleSizes = Array.isArray(product.wholesaleSizes) ? product.wholesaleSizes.filter(s => s && s.size && Number(s.price) > 0) : getProductSizes(product, null, 'wholesale');
+  const baseWholesalePrice = Number(product.wholesalePrice) || (wholesaleSizes[0]?.price) || (retail > 0 ? Math.round(retail * 2.2) : 0);
   
   // Preserve bottle_sizes and wholesale_sizes inside notes JSON so sizes are ALWAYS safely preserved
   const notesObj = (product.notes && typeof product.notes === 'object') ? { ...product.notes } : { top: '', heart: '', base: '' };
   notesObj.bottle_sizes = sizes;
   notesObj.retail_sizes = sizes;
   notesObj.wholesale_sizes = wholesaleSizes;
+  notesObj.wholesale_price = baseWholesalePrice;
   notesObj.wholesale_price = baseWholesalePrice;
 
   const row = {
@@ -1386,9 +1401,9 @@ function calculateProductPrice(product, mode = 'retail', qty = 1, settings = nul
     return { unitPrice: 0, originalPrice: 0, mrp: 0, selectedSize: defaultFallbackSize, isOffer: false, discountPercent: 0, totalPrice: 0 };
   }
 
-  // Resolve sizes for active mode (retail: 3ml, 6ml, 12ml; wholesale: 50ml, 100ml, 500ml)
+  // Resolve sizes for active mode (retail: only priced sizes; wholesale: only priced sizes)
   const sizes = getProductSizes(product, settings, mode);
-  const resolvedDefaultSize = isWholesale ? '50ml' : (sizes[0]?.size || '3ml');
+  const resolvedDefaultSize = sizes[0]?.size || (isWholesale ? '50ml' : '3ml');
 
   let sizeObj = null;
   if (selectedSize && sizes.length > 0) {

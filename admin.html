@@ -4395,6 +4395,7 @@
                 <span>🧴</span>
                 <span>Retail Flacon Sizes & Rates (${sizesList.join(', ')}):</span>
               </span>
+              <span style="font-size:0.72rem; color:var(--text-light); font-weight:600;">(Enter rates for available sizes; unpriced sizes remain hidden from shop)</span>
             </div>
 
             <div class="bottle-sizes-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px;">
@@ -4432,6 +4433,7 @@
                 <span>✨</span>
                 <span>Spray Vaporisateur Sizes & Rates (${sizesList.join(', ')}):</span>
               </span>
+              <span style="font-size:0.72rem; color:var(--text-light); font-weight:600;">(Enter rates for available sizes; unpriced sizes remain hidden from shop)</span>
             </div>
 
             <div class="bottle-sizes-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px;">
@@ -4495,6 +4497,7 @@
               <span>📦</span>
               <span>Wholesale Volume Sizes & Rates (${wholesaleList.join(', ')}):</span>
             </span>
+            <span style="font-size:0.72rem; color:var(--text-light); font-weight:600;">(Enter rates for wholesale; unpriced sizes remain hidden from wholesale)</span>
           </div>
 
           <div class="bottle-sizes-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px;">
@@ -4720,7 +4723,7 @@
         const stock = parseInt(document.getElementById('pStock').value, 10) || 20;
         const moq = parseInt(document.getElementById('pMoq')?.value, 10) || 1;
 
-        // Construct retail bottle sizes from inputs
+        // Construct retail bottle sizes from inputs (only include sizes where price > 0 was entered)
         const type = this.currentProductFormType || 'attar';
         let retailSizes = [];
         let baseRetailPrice = 499;
@@ -4731,73 +4734,106 @@
             ? this.settings.attar_sizes
             : ['3ml', '6ml', '12ml'];
 
-          retailSizes = sizesList.map((sz, idx) => {
-            const p = parseInt(document.getElementById(`pSizePrice_${sz}`)?.value, 10) || (sz === '3ml' ? 499 : (sz === '6ml' ? 899 : 1499));
-            const m = parseInt(document.getElementById(`pSizeMrp_${sz}`)?.value, 10) || Math.round(p * 1.4);
-            return {
-              size: sz,
-              price: p,
-              mrp: m,
-              label: `${sz} Flacon (${sz === '3ml' ? 'Pocket Edition' : sz === '12ml' ? 'Royal Flacon' : 'Standard Edition'})`
-            };
+          retailSizes = [];
+          sizesList.forEach((sz, idx) => {
+            const rawP = document.getElementById(`pSizePrice_${sz}`)?.value.trim();
+            const p = parseInt(rawP, 10);
+            if (rawP && !isNaN(p) && p > 0) {
+              const rawM = document.getElementById(`pSizeMrp_${sz}`)?.value.trim();
+              const m = parseInt(rawM, 10) || Math.round(p * 1.4);
+              retailSizes.push({
+                size: sz,
+                price: p,
+                mrp: m,
+                label: `${sz} Flacon (${sz === '3ml' ? 'Pocket Edition' : sz === '12ml' ? 'Royal Flacon' : 'Standard Edition'})`
+              });
+            }
           });
-          baseRetailPrice = retailSizes[0]?.price || 499;
-          baseRetailMrp = retailSizes[0]?.mrp || Math.round(baseRetailPrice * 1.4);
         } else if (type === 'spray') {
           const sizesList = (this.settings.spray_sizes && this.settings.spray_sizes.length > 0)
             ? this.settings.spray_sizes
             : ['50ml', '100ml'];
 
-          retailSizes = sizesList.map((sz, idx) => {
-            const p = parseInt(document.getElementById(`pSizePrice_${sz}`)?.value, 10) || (sz === '50ml' ? 1499 : 2499);
-            const m = parseInt(document.getElementById(`pSizeMrp_${sz}`)?.value, 10) || Math.round(p * 1.35);
-            return {
-              size: sz,
-              price: p,
-              mrp: m,
-              label: `${sz} Spray (${sz === '100ml' ? 'Luxury Vaporisateur' : 'Spray Flacon'})`
-            };
+          retailSizes = [];
+          sizesList.forEach((sz, idx) => {
+            const rawP = document.getElementById(`pSizePrice_${sz}`)?.value.trim();
+            const p = parseInt(rawP, 10);
+            if (rawP && !isNaN(p) && p > 0) {
+              const rawM = document.getElementById(`pSizeMrp_${sz}`)?.value.trim();
+              const m = parseInt(rawM, 10) || Math.round(p * 1.35);
+              retailSizes.push({
+                size: sz,
+                price: p,
+                mrp: m,
+                label: `${sz} Spray (${sz === '100ml' ? 'Luxury Vaporisateur' : 'Spray Flacon'})`
+              });
+            }
           });
-          baseRetailPrice = retailSizes[0]?.price || 1499;
-          baseRetailMrp = retailSizes[0]?.mrp || Math.round(baseRetailPrice * 1.35);
         } else {
           const customSize = document.getElementById('pCustomSizeName')?.value.trim() || 'Standard';
-          const customPrice = parseInt(document.getElementById('pCustomPrice')?.value, 10) || 1499;
-          const customMrp = parseInt(document.getElementById('pCustomMrp')?.value, 10) || Math.round(customPrice * 1.4);
-          retailSizes = [
-            { size: customSize, price: customPrice, mrp: customMrp, label: customSize }
-          ];
-          baseRetailPrice = customPrice;
-          baseRetailMrp = customMrp;
+          const rawP = document.getElementById('pCustomPrice')?.value.trim();
+          const p = parseInt(rawP, 10);
+          if (rawP && !isNaN(p) && p > 0) {
+            const m = parseInt(document.getElementById('pCustomMrp')?.value, 10) || Math.round(p * 1.4);
+            retailSizes = [
+              { size: customSize, price: p, mrp: m, label: customSize }
+            ];
+          } else {
+            retailSizes = [];
+          }
         }
 
-        // Construct wholesale volume sizes (from settings or 50ml, 100ml, 500ml)
+        if (retailSizes.length === 0) {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = origText;
+          }
+          this.showToast('Please enter a price for at least one bottle size.', 'error');
+          return;
+        }
+
+        baseRetailPrice = retailSizes[0].price;
+        baseRetailMrp = retailSizes[0].mrp;
+
+        // Construct wholesale volume sizes (only include sizes where price > 0 was entered)
         const wholesaleSizesList = (this.settings.wholesale_sizes && this.settings.wholesale_sizes.length > 0)
           ? this.settings.wholesale_sizes
           : ['50ml', '100ml', '500ml'];
 
-        const wholesaleSizes = wholesaleSizesList.map(sz => {
-          const szNum = parseFloat(sz) || 50;
-          const defaultP = (sz === '50ml') ? Math.round(baseRetailPrice * 2.2) : Math.round(baseRetailPrice * (szNum / 50) * 1.8);
-          const p = parseInt(document.getElementById(`pWholesalePrice_${sz}`)?.value, 10) || defaultP;
-          const m = parseInt(document.getElementById(`pWholesaleMrp_${sz}`)?.value, 10) || Math.round(p * 1.35);
-          return {
-            size: sz,
-            price: p,
-            mrp: m,
-            label: `${sz} Wholesale ${parseFloat(sz) >= 500 ? 'Bulk Flacon' : 'Flacon'}`
-          };
+        const wholesaleSizes = [];
+        wholesaleSizesList.forEach(sz => {
+          const rawP = document.getElementById(`pWholesalePrice_${sz}`)?.value.trim();
+          const p = parseInt(rawP, 10);
+          if (rawP && !isNaN(p) && p > 0) {
+            const rawM = document.getElementById(`pWholesaleMrp_${sz}`)?.value.trim();
+            const m = parseInt(rawM, 10) || Math.round(p * 1.35);
+            wholesaleSizes.push({
+              size: sz,
+              price: p,
+              mrp: m,
+              label: `${sz} Wholesale ${parseFloat(sz) >= 500 ? 'Bulk Flacon' : 'Flacon'}`
+            });
+          }
         });
-        const baseWholesalePrice = wholesaleSizes[0]?.price || Math.round(baseRetailPrice * 2.2);
+        const baseWholesalePrice = wholesaleSizes.length > 0 ? wholesaleSizes[0].price : 0;
 
         const imageUrl = document.getElementById('pImage').value.trim() || 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=800&q=80';
+
+        const existingProd = editId ? this.products.find(p => p.id === editId) : null;
+        const prodNotes = (existingProd && existingProd.notes && typeof existingProd.notes === 'object')
+          ? { ...existingProd.notes }
+          : { top: '', heart: '', base: '' };
+        prodNotes.bottle_sizes = retailSizes;
+        prodNotes.retail_sizes = retailSizes;
+        prodNotes.wholesale_sizes = wholesaleSizes;
+        prodNotes.wholesale_price = baseWholesalePrice;
 
         const newProd = {
           id: editId || `p${Date.now()}`,
           name: document.getElementById('pName').value.trim(),
           category: document.getElementById('pCategory').value,
           type: document.getElementById('pType').value.trim() || (type === 'attar' ? 'Pure Concentrated Oil' : (type === 'spray' ? 'Eau de Parfum' : 'Custom Formulation')),
-          size: (type === 'attar' ? '3ml' : (type === 'spray' ? '50ml' : 'Standard')),
+          size: retailSizes[0]?.size || (type === 'attar' ? '3ml' : (type === 'spray' ? '50ml' : 'Standard')),
           bottleSizes: retailSizes,
           wholesaleSizes: wholesaleSizes,
           retailPrice: baseRetailPrice,
@@ -4805,17 +4841,10 @@
           stock: stock,
           wholesaleMOQ: moq,
           wholesalePrice: baseWholesalePrice,
-          wholesaleTiers: [
-            { min: moq, max: 9999, price: baseWholesalePrice }
-          ],
-          notes: {
-            top: '',
-            heart: '',
-            base: '',
-            bottle_sizes: retailSizes,
-            retail_sizes: retailSizes,
-            wholesale_sizes: wholesaleSizes
-          },
+          wholesaleTiers: wholesaleSizes.length > 0 
+            ? [{ min: moq, max: 9999, price: baseWholesalePrice }]
+            : [],
+          notes: prodNotes,
           images: [imageUrl],
           description: document.getElementById('pDesc').value.trim() || 'Royal fragrance formulation.',
           rating: 4.9,

@@ -342,13 +342,25 @@
       color: var(--text-dark);
       width: 100%;
     }
-    .sort-wrap {
+    .toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .filter-select-wrap, .sort-wrap {
       display: flex;
       align-items: center;
       gap: 8px;
       font-size: 0.86rem;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--text-dark);
+    }
+    .filter-select-wrap .filter-label, .sort-wrap .filter-label {
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
     .sort-select {
       padding: 8px 14px;
@@ -356,8 +368,16 @@
       border: 1.5px solid var(--border-subtle);
       background: #FFFFFF;
       font-weight: 600;
+      font-size: 0.86rem;
       color: #111827;
       cursor: pointer;
+      font-family: inherit;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    .sort-select:hover, .sort-select:focus {
+      border-color: var(--gold-500);
+      box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.15);
     }
 
     /* Category Filter Chips */
@@ -365,7 +385,7 @@
       display: flex;
       gap: 10px;
       overflow-x: auto;
-      padding: 20px 0;
+      padding: 18px 0 10px;
       scrollbar-width: none;
     }
     .category-chips-wrap::-webkit-scrollbar { display: none; }
@@ -387,261 +407,6 @@
       border-color: #111827;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
     }
-
-    /* ============================================================
-       3-Section Shop Layout: Each section = banner card + product grid
-       ============================================================ */
-
-    /* Outer wrapper for all 3 sections stacked vertically */
-    .shop-sections-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 32px;
-      margin: 24px 0 40px;
-    }
-
-    /* Each section block */
-    .shop-section-block {
-      background: #FFFFFF;
-      border: 1.5px solid var(--border-subtle);
-      border-radius: 20px;
-      overflow: hidden;
-      box-shadow: 0 4px 18px rgba(10, 46, 26, 0.05);
-      transition: box-shadow 0.25s ease;
-    }
-    .shop-section-block:hover {
-      box-shadow: 0 8px 28px rgba(10, 46, 26, 0.09);
-    }
-
-    /* Banner row inside each section: left content + right image */
-    .section-banner-row {
-      display: flex;
-      align-items: stretch;
-      min-height: 140px;
-      border-bottom: 1.5px solid var(--border-subtle);
-      cursor: pointer;
-      transition: background 0.2s ease;
-    }
-    .section-banner-row:hover {
-      background: linear-gradient(90deg, #FAFAFA 70%, #FFFDF5 100%);
-    }
-    .section-banner-row.expanded {
-      background: linear-gradient(90deg, #FFFDF5 70%, #FFF8E0 100%);
-      border-bottom-color: var(--gold-500);
-    }
-
-    /* Left content area of banner */
-    .section-banner-content {
-      flex: 1;
-      padding: 20px 22px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 10px;
-    }
-
-    /* Section banner heading row */
-    .section-banner-top {
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
-    }
-    .section-banner-icon {
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
-      background: #F2F7F4;
-      border: 1px solid var(--border-gold);
-      color: var(--green-950);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      transition: all 0.25s ease;
-    }
-    .section-banner-row.expanded .section-banner-icon {
-      background: var(--green-950);
-      color: var(--gold-500);
-      border-color: var(--gold-500);
-    }
-    .section-banner-titles {
-      flex: 1;
-    }
-    .section-banner-title {
-      font-family: var(--font-display);
-      font-size: 1.45rem;
-      font-weight: 800;
-      color: var(--green-950);
-      line-height: 1.1;
-      margin: 0 0 3px;
-      letter-spacing: -0.01em;
-    }
-    .section-banner-sub {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      margin: 0;
-      line-height: 1.4;
-    }
-    .section-banner-count {
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 4px 11px;
-      border-radius: var(--radius-pill);
-      background: #F2F7F4;
-      color: var(--green-900);
-      border: 1px solid var(--border-subtle);
-      white-space: nowrap;
-      align-self: flex-start;
-    }
-    .section-banner-row.expanded .section-banner-count {
-      background: rgba(212,175,55,0.15);
-      color: var(--green-950);
-      border-color: var(--gold-500);
-    }
-
-    /* Category filter chips row in banner */
-    .section-cat-chips-row {
-      display: flex;
-      gap: 7px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    .section-cat-chip {
-      padding: 5px 13px;
-      border-radius: var(--radius-pill);
-      font-size: 0.75rem;
-      font-weight: 700;
-      border: 1.5px solid var(--border-subtle);
-      background: #FFFFFF;
-      color: #4B5563;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.2s ease;
-    }
-    .section-cat-chip:hover {
-      border-color: var(--gold-500);
-      background: rgba(212,175,55,0.08);
-      color: var(--green-950);
-    }
-    .section-cat-chip.active {
-      background: var(--green-950);
-      color: #FFFFFF;
-      border-color: var(--green-950);
-    }
-
-    /* Expand/collapse chevron */
-    .section-toggle-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0 18px;
-      flex-shrink: 0;
-      color: var(--text-muted);
-    }
-    .section-toggle-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: #F3F4F6;
-      border: 1px solid var(--border-subtle);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.3s ease, background 0.2s ease;
-    }
-    .section-banner-row.expanded .section-toggle-icon {
-      transform: rotate(180deg);
-      background: var(--green-950);
-      color: var(--gold-500);
-      border-color: var(--green-950);
-    }
-
-    /* Right image area in banner */
-    .section-banner-img-wrap {
-      width: 180px;
-      flex-shrink: 0;
-      overflow: hidden;
-      position: relative;
-    }
-    .section-banner-img-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 0.4s ease;
-    }
-    .section-banner-row:hover .section-banner-img-wrap img {
-      transform: scale(1.04);
-    }
-
-    /* Product grid inside each section (collapsible) */
-    .section-products-panel {
-      overflow: hidden;
-      transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
-      max-height: 0;
-      opacity: 0;
-    }
-    .section-products-panel.open {
-      max-height: 9999px;
-      opacity: 1;
-    }
-    .section-products-inner {
-      padding: 20px;
-    }
-    /* Reuse existing .products-grid inside sections */
-    .section-products-inner .products-grid {
-      grid-template-columns: repeat(4, 1fr);
-    }
-
-    @media (max-width: 1024px) {
-      .section-products-inner .products-grid {
-        grid-template-columns: repeat(3, 1fr) !important;
-        gap: 14px !important;
-      }
-      .section-banner-img-wrap {
-        width: 140px;
-      }
-      .section-banner-title {
-        font-size: 1.25rem;
-      }
-    }
-    @media (max-width: 640px) {
-      .shop-sections-wrap {
-        gap: 16px;
-        margin: 16px 0 32px;
-      }
-      .shop-section-block {
-        border-radius: 14px;
-      }
-      .section-banner-content {
-        padding: 14px 14px;
-        gap: 8px;
-      }
-      .section-banner-title {
-        font-size: 1.1rem;
-      }
-      .section-banner-sub {
-        font-size: 0.72rem;
-      }
-      .section-banner-img-wrap {
-        width: 100px;
-      }
-      .section-banner-icon {
-        width: 38px;
-        height: 38px;
-        border-radius: 10px;
-      }
-      .section-products-inner {
-        padding: 12px;
-      }
-      .section-products-inner .products-grid {
-        grid-template-columns: repeat(2, 1fr) !important;
-        gap: 10px !important;
-      }
-      .section-toggle-btn {
-        padding: 0 12px;
-      }
-    }
-
     /* Products Grid */
     .shop-content-section {
       padding: 10px 16px 60px;
@@ -1266,14 +1031,21 @@
         width: 100% !important;
         flex: 1 1 100%;
       }
-      .sort-wrap {
-        width: 100%;
-        justify-content: space-between;
+      .toolbar-controls {
+        width: 100% !important;
+        display: flex !important;
+        gap: 8px !important;
+        justify-content: space-between !important;
+      }
+      .filter-select-wrap, .sort-wrap {
+        flex: 1 !important;
+        gap: 4px !important;
+        font-size: 0.78rem !important;
       }
       .sort-select {
-        flex: 1;
-        font-size: 0.82rem;
-        padding: 6px 10px;
+        width: 100% !important;
+        font-size: 0.76rem !important;
+        padding: 6px 8px !important;
       }
       .category-chips-wrap {
         padding: 10px 0 14px;
@@ -1518,14 +1290,28 @@
           <input type="text" id="searchInput" placeholder="Search by name, notes (oud, rose, amber)..." oninput="shopApp.handleSearch(event)">
         </div>
 
-        <div class="sort-wrap">
-          <span>Sort By:</span>
-          <select class="sort-select" id="sortSelect" onchange="shopApp.handleSort(event)">
-            <option value="popular">Most Popular</option>
-            <option value="price-low">Price: Low to High</option>
-            <option value="price-high">Price: High to Low</option>
-            <option value="rating">Customer Rating</option>
-          </select>
+        <div class="toolbar-controls">
+          <!-- Formulation / Type Filter -->
+          <div class="filter-select-wrap">
+            <span class="filter-label">Type:</span>
+            <select class="sort-select" id="formulationFilterSelect" onchange="shopApp.handleFormulationChange(event)" aria-label="Filter by Formulation Type">
+              <option value="all">All Formulations</option>
+              <option value="attar">Attar / Concentrated Oil</option>
+              <option value="spray">Spray / Eau de Parfum</option>
+              <option value="custom">Custom / Bakhoor Pieces</option>
+            </select>
+          </div>
+
+          <!-- Sort Filter -->
+          <div class="sort-wrap">
+            <span class="filter-label">Sort:</span>
+            <select class="sort-select" id="sortSelect" onchange="shopApp.handleSort(event)" aria-label="Sort Catalog">
+              <option value="popular">Most Popular</option>
+              <option value="price-low">Price: Low to High</option>
+              <option value="price-high">Price: High to Low</option>
+              <option value="rating">Customer Rating</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -1536,30 +1322,23 @@
     </div>
   </section>
 
-  <!-- Products Catalog Section: 3 Accordion Sections -->
+  <!-- Products Catalog Section -->
   <main class="shop-content-section container">
-
-    <!-- Results/Mode bar -->
-    <div style="display:flex; justify-content:space-between; align-items:center; margin: 10px 0 6px; flex-wrap:wrap; gap:10px;">
-      <span style="font-size:0.88rem; font-weight:700; color:var(--text-muted);" id="resultsCount">Loading Catalog...</span>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin: 12px 0 20px; flex-wrap:wrap; gap:10px;">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span style="font-size:0.88rem; font-weight:700; color:var(--text-muted);" id="resultsCount">Showing Fragrances</span>
+        <button type="button" id="resetFiltersBtn" onclick="shopApp.resetFilters()" style="display:none; padding:4px 12px; font-size:0.75rem; font-weight:700; border-radius:20px; border:1px solid var(--gold-500); background:var(--gold-100); color:var(--green-950); cursor:pointer;">
+          Clear Filters ✕
+        </button>
+      </div>
       <span style="font-size:0.8rem; color:var(--green-600); font-weight:700;" id="activeModeNotice">Retail Rates</span>
     </div>
 
-    <!-- 3 Section Accordion blocks (Rendered via JS) -->
-    <div class="shop-sections-wrap" id="shopSectionsWrap">
-      <!-- JS renders 3 .shop-section-block elements here -->
-    </div>
-
-    <!-- Hidden grid used for search results (shows all matching across sections) -->
-    <div id="shopSearchResultsWrap" style="display:none;">
-      <div style="margin-bottom:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <span style="font-size:0.9rem; font-weight:700; color:var(--green-950);">Search Results</span>
-        <button type="button" onclick="shopApp.clearSearch()" style="padding:4px 12px; font-size:0.75rem; font-weight:700; border-radius:20px; border:1px solid var(--gold-500); background:var(--gold-100); color:var(--green-950); cursor:pointer;">Clear Search ✕</button>
-      </div>
-      <div class="products-grid" id="shopSearchGrid"></div>
+    <!-- Clean unified products grid -->
+    <div class="products-grid" id="shopProductsGrid">
+      <!-- Rendered via JS -->
     </div>
   </main>
-
   <!-- Product Detail Modal (Quick View) -->
   <div class="modal-backdrop" id="pdpBackdrop">
     <div class="modal-box" id="pdpModalContent">
@@ -1728,7 +1507,7 @@
         this.wholesaleCart = (typeof getCartForMode === 'function') ? getCartForMode('wholesale') : getClientSession('alameen_cart_wholesale', []);
         this.wishlist = getClientSession('alameen_wishlist', []);
         
-        // ── URL / State ─────────────────────────────────────────
+        // URL Param check
         const urlParams = new URLSearchParams(window.location.search);
         this.activeCategory = urlParams.get('category') || 'All';
         const urlType = (urlParams.get('type') || 'all').toLowerCase();
@@ -1736,8 +1515,6 @@
         this.searchQuery = '';
         this.sortBy = 'popular';
         this.realtimeChannels = [];
-        this.sectionCatFilter = { attar: 'All', spray: 'All', custom: 'All' };
-        this.expandedSections = { attar: true, spray: true, custom: true };
 
         this.init();
       }
@@ -1773,6 +1550,12 @@
         this.updateModeUI();
         this.updateBadges();
 
+        // Sync dropdown value with urlType if present
+        const formSelect = document.getElementById('formulationFilterSelect');
+        if (formSelect && this.activeFormulation) {
+          formSelect.value = this.activeFormulation;
+        }
+
         // 1. Initial async load directly from Supabase
         await this.loadDataFromDatabase();
 
@@ -1788,10 +1571,10 @@
       }
 
       async loadDataFromDatabase() {
-        const wrap = document.getElementById('shopSectionsWrap');
-        if (wrap && (!this.products || this.products.length === 0)) {
-          wrap.innerHTML = `
-            <div style="text-align: center; padding: 48px 16px; color: var(--text-muted);">
+        const grid = document.getElementById('shopProductsGrid');
+        if (grid && (!this.products || this.products.length === 0)) {
+          grid.innerHTML = `
+            <div style="grid-column: 1 / -1; text-align: center; padding: 48px 16px; color: var(--text-muted);">
               <div style="width: 36px; height: 36px; border: 3px solid var(--green-200); border-top-color: var(--green-700); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px;"></div>
               <p style="font-weight: 600;">Loading Al-Ameen Catalog from Database...</p>
             </div>
@@ -1818,14 +1601,13 @@
             bar.style.display = 'none';
           }
 
-          this.renderShopSections();
           this.renderCategoryChips();
+          this.renderProducts();
         } catch (err) {
           console.error('[Shop DB Load Error]', err);
-          const wrap = document.getElementById('shopSectionsWrap');
-          if (wrap) {
-            wrap.innerHTML = `
-              <div style="text-align: center; padding: 36px 16px; background: #FFF5F5; border-radius: 14px; border: 1px solid #FED7D7; color: #9B2C2C;">
+          if (grid) {
+            grid.innerHTML = `
+              <div style="grid-column: 1 / -1; text-align: center; padding: 36px 16px; background: #FFF5F5; border-radius: 14px; border: 1px solid #FED7D7; color: #9B2C2C;">
                 <p style="font-weight: 700; margin-bottom: 6px;">Live Database Sync Pending</p>
                 <p style="font-size: 0.85rem; color: #742A2A;">Please execute the schema script in your Supabase SQL Editor to activate live products.</p>
               </div>
@@ -1839,8 +1621,8 @@
           console.log('[Shop Realtime] Products update detected:', payload.eventType);
           try {
             this.products = await dbFetchProducts();
-            this.renderShopSections();
             this.renderCategoryChips();
+            this.renderProducts();
             this.renderCartItems();
           } catch (e) {
             console.warn('[Realtime reload product error]', e);
@@ -1852,7 +1634,7 @@
           console.log('[Shop Realtime] Settings update detected:', payload.eventType);
           try {
             this.settings = await dbFetchSettings();
-            this.renderShopSections();
+            this.renderProducts();
             this.renderCartItems();
           } catch (e) {
             console.warn('[Realtime reload settings error]', e);
@@ -1881,7 +1663,8 @@
         setClientSession('alameen_mode', this.mode);
         this.updateModeUI();
         this.updateBadges();
-        this.renderShopSections();
+        this.renderCategoryChips();
+        this.renderProducts();
         this.renderCartItems();
       }
 
@@ -1897,136 +1680,76 @@
           if (wholesaleBtn) wholesaleBtn.classList.add('active');
           if (mobileRetailBtn) mobileRetailBtn.classList.remove('active');
           if (mobileWholesaleBtn) mobileWholesaleBtn.classList.add('active');
-          if (notice) notice.textContent = 'Wholesale Bulk Flacon Rates';
+          if (notice) notice.textContent = 'Wholesale Bulk Rates';
         } else {
           if (retailBtn) retailBtn.classList.add('active');
           if (wholesaleBtn) wholesaleBtn.classList.remove('active');
           if (mobileRetailBtn) mobileRetailBtn.classList.add('active');
           if (mobileWholesaleBtn) mobileWholesaleBtn.classList.remove('active');
-          if (notice) notice.textContent = 'Retail Flacon Rates';
+          if (notice) notice.textContent = 'Retail Rates';
         }
       }
 
       renderCategoryChips() {
         const container = document.getElementById('categoryChips');
         if (!container) return;
+
+        // Build list of categories
         const catMap = new Map();
         const cats = (window.activeCategories && window.activeCategories.length > 0) ? window.activeCategories : (window.DEFAULT_CATEGORIES || CATEGORIES);
         cats.filter(c => c.active !== false).forEach(c => catMap.set(c.name.toLowerCase(), c.name));
         (this.products || []).forEach(p => {
-          if (p.category && !catMap.has(p.category.toLowerCase())) catMap.set(p.category.toLowerCase(), p.category);
+          if (p.category && !catMap.has(p.category.toLowerCase())) {
+            catMap.set(p.category.toLowerCase(), p.category);
+          }
         });
+
+        // Filter products according to active formulation to compute accurate counts
+        const baseProducts = (this.products || []).filter(p => {
+          if (p.active === false) return false;
+          if (getProductSizes(p, this.settings, this.mode).length === 0) return false;
+          if (this.activeFormulation && this.activeFormulation !== 'all') {
+            return (typeof getProductFormulationType === 'function' ? getProductFormulationType(p) : 'attar') === this.activeFormulation;
+          }
+          return true;
+        });
+
         const allCats = Array.from(catMap.values());
         const sortedCats = ['All', ...allCats.filter(c => c.toLowerCase() !== 'all')];
+
         container.innerHTML = sortedCats.map(catName => {
-          const count = catName === 'All' ? this.products.length : this.products.filter(p => (p.category || '').toLowerCase() === catName.toLowerCase()).length;
+          const count = catName === 'All' 
+            ? baseProducts.length 
+            : baseProducts.filter(p => (p.category || '').toLowerCase() === catName.toLowerCase()).length;
           const isActive = (this.activeCategory || 'All').toLowerCase() === catName.toLowerCase();
-          return `<button type="button" class="filter-chip ${isActive ? 'active' : ''}" onclick="shopApp.globalFilterByCategory('${catName}')">${catName} (${count})</button>`;
-        }).join('');
-      }
-
-      // ── Core: Render all 3 sections ──────────────────────────────────────
-      renderShopSections() {
-        const wrap = document.getElementById('shopSectionsWrap');
-        if (!wrap) return;
-        if (this.searchQuery) {
-          wrap.style.display = 'none';
-          this._renderSearchResults();
-          return;
-        }
-        wrap.style.display = '';
-        const searchWrap = document.getElementById('shopSearchResultsWrap');
-        if (searchWrap) searchWrap.style.display = 'none';
-        const SECTIONS = this._getSectionDefs();
-        const activeProducts = (this.products || []).filter(p =>
-          p.active !== false && getProductSizes(p, this.settings, this.mode).length > 0
-        );
-        const cats = (window.activeCategories && window.activeCategories.length > 0)
-          ? window.activeCategories : (window.DEFAULT_CATEGORIES || CATEGORIES);
-        const defaultCatNames = cats.filter(c => c.active !== false && c.name.toLowerCase() !== 'all').map(c => c.name);
-
-        wrap.innerHTML = SECTIONS.map(sec => {
-          const secProducts = activeProducts.filter(p =>
-            (typeof getProductFormulationType === 'function' ? getProductFormulationType(p) : 'attar') === sec.key
-          );
-          const catFilter = this.sectionCatFilter[sec.key] || 'All';
-          const isExpanded = this.expandedSections[sec.key] !== false;
-          const catSet = new Set();
-          secProducts.forEach(p => { if (p.category) catSet.add(p.category); });
-          const chipCats = catSet.size > 0 ? ['All', ...Array.from(catSet)] : ['All', ...defaultCatNames.slice(0, 4)];
-          let filtered = secProducts;
-          if (catFilter && catFilter.toLowerCase() !== 'all') {
-            filtered = secProducts.filter(p => (p.category || '').toLowerCase() === catFilter.toLowerCase());
-          }
-          filtered = this._sortProducts(filtered);
-          const productsHtml = filtered.length === 0
-            ? `<div style="grid-column:1/-1; text-align:center; padding:40px 20px; background:#FAFAFA; border-radius:14px;"><p style="color:var(--text-muted); font-size:0.92rem;">No products in this section yet.</p></div>`
-            : filtered.map(product => this._renderProductCard(product)).join('');
-
           return `
-            <div class="shop-section-block" id="sec-block-${sec.key}">
-              <div class="section-banner-row ${isExpanded ? 'expanded' : ''}" onclick="shopApp.toggleSection('${sec.key}')">
-                <div class="section-banner-content">
-                  <div class="section-banner-top">
-                    <div class="section-banner-icon">${sec.icon}</div>
-                    <div class="section-banner-titles">
-                      <h2 class="section-banner-title">${sec.title}</h2>
-                      <p class="section-banner-sub">${sec.subtitle}</p>
-                    </div>
-                    <span class="section-banner-count">${secProducts.length} ${secProducts.length === 1 ? 'Item' : 'Items'}</span>
-                  </div>
-                  <div class="section-cat-chips-row" onclick="event.stopPropagation()">
-                    ${chipCats.map(cat => `<button type="button" class="section-cat-chip ${(catFilter || 'All').toLowerCase() === cat.toLowerCase() ? 'active' : ''}" onclick="shopApp.setSectionCat('${sec.key}', '${cat}')">${cat}</button>`).join('')}
-                  </div>
-                </div>
-                <div class="section-banner-img-wrap">
-                  <img src="${sec.image}" alt="${sec.title}" loading="lazy">
-                </div>
-                <div class="section-toggle-btn">
-                  <div class="section-toggle-icon">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                  </div>
-                </div>
-              </div>
-              <div class="section-products-panel ${isExpanded ? 'open' : ''}" id="sec-panel-${sec.key}">
-                <div class="section-products-inner">
-                  <div class="products-grid">${productsHtml}</div>
-                </div>
-              </div>
-            </div>
+            <button type="button" class="filter-chip ${isActive ? 'active' : ''}" onclick="shopApp.filterByCategory('${catName}')">
+              ${catName} (${count})
+            </button>
           `;
         }).join('');
-
-        this._updateCountLabel();
       }
 
-      renderFormulationCards() { this.renderShopSections(); }
-      renderProducts() { this.renderShopSections(); }
+      handleFormulationChange(e) {
+        this.activeFormulation = e.target.value;
+        this.renderCategoryChips();
+        this.renderProducts();
+      }
 
-      _getSectionDefs() {
-        return [
-          {
-            key: 'attar',
-            title: 'Perfume Oils',
-            subtitle: 'Rich Essential Blends · Concentrated Attars',
-            image: 'https://images.unsplash.com/photo-1547887537-6158d64c35b3?auto=format&fit=crop&w=800&q=80',
-            icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>`
-          },
-          {
-            key: 'spray',
-            title: 'Spray Perfumes',
-            subtitle: 'Timeless Spray Fragrances · Eau de Parfum',
-            image: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=800&q=80',
-            icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="6" y="8" width="12" height="13" rx="2"></rect><path d="M9 8V5h6v3"></path><path d="M12 5V2"></path><path d="M18 4h2"></path></svg>`
-          },
-          {
-            key: 'custom',
-            title: 'Custom Bakhoor Pieces',
-            subtitle: 'Artisanal Scented Chips · Single Editions',
-            image: 'https://images.unsplash.com/photo-1587017539504-67cfbddac569?auto=format&fit=crop&w=800&q=80',
-            icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3c1.5 2 1.5 4 0 6"></path><path d="M8 5c1 1.5 1 3 0 4.5"></path><path d="M16 5c1 1.5 1 3 0 4.5"></path><path d="M4 13h16l-2 7H6l-2-7z"></path></svg>`
-          }
-        ];
+      filterByCategory(catName) {
+        this.activeCategory = catName;
+        this.renderCategoryChips();
+        this.renderProducts();
+      }
+
+      handleSearch(e) {
+        this.searchQuery = e.target.value.toLowerCase().trim();
+        this.renderProducts();
+      }
+
+      handleSort(e) {
+        this.sortBy = e.target.value;
+        this.renderProducts();
       }
 
       _sortProducts(list) {
@@ -2039,6 +1762,82 @@
           sorted.sort((a, b) => b.rating - a.rating);
         }
         return sorted;
+      }
+
+      getFilteredProducts() {
+        let list = [...this.products];
+
+        // 1. Filter by canonical formulation type ('attar' | 'spray' | 'custom')
+        if (this.activeFormulation && this.activeFormulation !== 'all') {
+          list = list.filter(p => (typeof getProductFormulationType === 'function' ? getProductFormulationType(p) : 'attar') === this.activeFormulation);
+        }
+
+        // 2. Filter by category
+        if (this.activeCategory && this.activeCategory.toLowerCase() !== 'all') {
+          list = list.filter(p => (p.category || '').toLowerCase() === this.activeCategory.toLowerCase());
+        }
+
+        // 3. Search query
+        if (this.searchQuery) {
+          const q = this.searchQuery.toLowerCase().trim();
+          list = list.filter(p => {
+            const name = (p.name || '').toLowerCase();
+            const cat = (p.category || '').toLowerCase();
+            const type = (p.type || '').toLowerCase();
+            const desc = (p.description || '').toLowerCase();
+            const top = (p.notes?.top || '').toLowerCase();
+            const heart = (p.notes?.heart || '').toLowerCase();
+            const base = (p.notes?.base || '').toLowerCase();
+            return name.includes(q) || cat.includes(q) || type.includes(q) || desc.includes(q) ||
+                   top.includes(q) || heart.includes(q) || base.includes(q);
+          });
+        }
+
+        // 4. Active only
+        list = list.filter(p => p.active !== false);
+
+        // 5. Only show products with priced sizes in current mode (Retail vs Wholesale)
+        list = list.filter(p => getProductSizes(p, this.settings, this.mode).length > 0);
+
+        // 6. Sort
+        return this._sortProducts(list);
+      }
+
+      renderProducts() {
+        const grid = document.getElementById('shopProductsGrid');
+        const countEl = document.getElementById('resultsCount');
+        const resetBtn = document.getElementById('resetFiltersBtn');
+        const list = this.getFilteredProducts();
+
+        const typeLabels = { attar: 'Attar Oils', spray: 'Spray Perfumes', custom: 'Custom Bakhoor' };
+        let prefix = '';
+        if (this.activeFormulation && this.activeFormulation !== 'all') {
+          prefix += `${typeLabels[this.activeFormulation] || this.activeFormulation} · `;
+        }
+        if (this.activeCategory && this.activeCategory.toLowerCase() !== 'all') {
+          prefix += `${this.activeCategory} · `;
+        }
+        if (countEl) countEl.textContent = `${prefix}Showing ${list.length} Fragrance${list.length === 1 ? '' : 's'}`;
+
+        if (resetBtn) {
+          const isFiltered = (this.activeFormulation !== 'all' || (this.activeCategory && this.activeCategory.toLowerCase() !== 'all') || this.searchQuery);
+          resetBtn.style.display = isFiltered ? 'inline-flex' : 'none';
+        }
+
+        if (!grid) return;
+
+        if (list.length === 0) {
+          grid.innerHTML = `
+            <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; background: #FFFFFF; border-radius: 18px; border: 1px solid var(--border-subtle);">
+              <h3 style="color: var(--green-950); margin-bottom: 8px;">No Fragrances Match Your Filter</h3>
+              <p style="color: var(--text-muted); font-size: 0.92rem;">Try choosing another formulation type, clearing the search, or switching category.</p>
+              <button class="btn-primary" style="margin-top: 16px;" onclick="shopApp.resetFilters()">Reset All Filters</button>
+            </div>
+          `;
+          return;
+        }
+
+        grid.innerHTML = list.map(product => this._renderProductCard(product)).join('');
       }
 
       _renderProductCard(product) {
@@ -2060,157 +1859,97 @@
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="${isWish ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
               </button>
             </div>
+
             <div class="card-body">
               <div class="card-meta">
                 <span class="card-category">${product.category}</span>
                 <span class="card-size" id="shop-card-size-label-${product.id}">${hasSizes ? defaultSize : 'Retail Only'}</span>
               </div>
               <h3 class="card-title">${product.name}</h3>
+
+              <!-- Bottle Size Selection Pills (only sizes with entered rates) -->
               <div class="card-sizes-row" style="display:flex; gap:6px; margin:8px 0 10px; flex-wrap:wrap; min-height:26px;">
                 ${hasSizes ? availableSizes.map(s => `
-                  <button type="button" class="card-size-pill ${s.size === defaultSize ? 'active' : ''}"
+                  <button type="button" class="card-size-pill ${s.size === defaultSize ? 'active' : ''}" 
                     onclick="event.stopPropagation(); shopApp.selectCardSize('${product.id}', '${s.size}', this)"
-                    style="padding:3px 9px; font-size:0.74rem; font-weight:700; border-radius:12px; border:1.5px solid ${s.size === defaultSize ? 'var(--gold-500)' : 'var(--green-200)'}; background:${s.size === defaultSize ? 'var(--gold-100)' : 'transparent'}; color:var(--green-950); cursor:pointer;">${s.size}</button>
+                    style="padding:3px 9px; font-size:0.74rem; font-weight:700; border-radius:12px; border:1.5px solid ${s.size === defaultSize ? 'var(--gold-500)' : 'var(--green-200)'}; background:${s.size === defaultSize ? 'var(--gold-100)' : 'transparent'}; color:var(--green-950); cursor:pointer;">
+                    ${s.size}
+                  </button>
                 `).join('') : `<span style="font-size:0.74rem; color:var(--text-light); font-style:italic;">Retail formulation only</span>`}
               </div>
-              <div class="card-rating-row"><span class="stars">★★★★★</span><span>${product.rating} (${product.reviews})</span></div>
+
+              <div class="card-rating-row">
+                <span class="stars">★★★★★</span>
+                <span>${product.rating} (${product.reviews})</span>
+              </div>
+
               <div class="card-footer">
                 <div class="price-row" id="shop-price-box-${product.id}">
-                  ${hasSizes ? `<span class="price-current">₹${pricing.unitPrice.toLocaleString('en-IN')}</span>${pricing.isOffer ? `<span class="price-mrp">₹${pricing.originalPrice.toLocaleString('en-IN')}</span>` : `<span class="price-mrp">₹${pricing.mrp.toLocaleString('en-IN')}</span>`}` : `<span class="price-current" style="font-size:0.88rem; color:var(--text-light);">Retail Only</span>`}
+                  ${hasSizes ? `
+                    <span class="price-current">₹${pricing.unitPrice.toLocaleString('en-IN')}</span>
+                    ${pricing.isOffer ? `<span class="price-mrp">₹${pricing.originalPrice.toLocaleString('en-IN')}</span>` : `<span class="price-mrp">₹${pricing.mrp.toLocaleString('en-IN')}</span>`}
+                  ` : `
+                    <span class="price-current" style="font-size:0.88rem; color:var(--text-light);">Retail Only</span>
+                  `}
                 </div>
+
+                <!-- Add Button -->
                 ${hasSizes ? `
                   <button type="button" class="card-add-btn" id="shop-addbtn-${product.id}" data-size="${defaultSize}" onclick="event.stopPropagation(); shopApp.addToCart('${product.id}', null, this.getAttribute('data-size'))">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
                     <span>Add to Bag</span>
                   </button>
-                ` : `<button type="button" class="card-add-btn" style="opacity:0.6; cursor:not-allowed;" disabled><span>Retail Only</span></button>`}
+                ` : `
+                  <button type="button" class="card-add-btn" style="opacity:0.6; cursor:not-allowed;" disabled>
+                    <span>Retail Only</span>
+                  </button>
+                `}
               </div>
             </div>
           </div>
         `;
       }
 
-      _renderSearchResults() {
-        const searchWrap = document.getElementById('shopSearchResultsWrap');
-        const grid = document.getElementById('shopSearchGrid');
-        if (!searchWrap || !grid) return;
-        searchWrap.style.display = '';
-        const q = this.searchQuery.toLowerCase().trim();
-        let list = (this.products || []).filter(p => {
-          if (p.active === false) return false;
-          if (getProductSizes(p, this.settings, this.mode).length === 0) return false;
-          const name = (p.name || '').toLowerCase();
-          const cat = (p.category || '').toLowerCase();
-          const type = (p.type || '').toLowerCase();
-          const desc = (p.description || '').toLowerCase();
-          const top = (p.notes?.top || '').toLowerCase();
-          const heart = (p.notes?.heart || '').toLowerCase();
-          const base = (p.notes?.base || '').toLowerCase();
-          return name.includes(q) || cat.includes(q) || type.includes(q) || desc.includes(q) || top.includes(q) || heart.includes(q) || base.includes(q);
-        });
-        list = this._sortProducts(list);
-        grid.innerHTML = list.length === 0
-          ? `<div style="grid-column:1/-1; text-align:center; padding:60px 20px; background:#FFFFFF; border-radius:18px;"><h3 style="color:var(--green-950); margin-bottom:8px;">No Fragrances Match Your Search</h3><p style="color:var(--text-muted); font-size:0.92rem;">Try a different keyword.</p><button class="btn-primary" style="margin-top:16px;" onclick="shopApp.clearSearch()">Clear Search</button></div>`
-          : list.map(p => this._renderProductCard(p)).join('');
-        const countEl = document.getElementById('resultsCount');
-        if (countEl) countEl.textContent = `Search: ${list.length} Fragrance${list.length === 1 ? '' : 's'} found`;
-      }
+      selectCardSize(productId, sizeName, btnEl) {
+        const product = this.products.find(p => p.id === productId);
+        if (!product) return;
 
-      _updateCountLabel() {
-        const el = document.getElementById('resultsCount');
-        if (!el) return;
-        const activeProducts = (this.products || []).filter(p =>
-          p.active !== false && getProductSizes(p, this.settings, this.mode).length > 0
-        );
-        el.textContent = `Showing ${activeProducts.length} Fragrance${activeProducts.length === 1 ? '' : 's'}`;
-      }
-
-      toggleSection(key) {
-        this.expandedSections[key] = !this.expandedSections[key];
-        const bannerRow = document.querySelector(`#sec-block-${key} .section-banner-row`);
-        const panel = document.getElementById(`sec-panel-${key}`);
-        if (bannerRow) bannerRow.classList.toggle('expanded', this.expandedSections[key]);
-        if (panel) panel.classList.toggle('open', this.expandedSections[key]);
-      }
-
-      setSectionCat(sectionKey, catName) {
-        this.sectionCatFilter[sectionKey] = catName;
-        this.renderShopSections();
-      }
-
-      globalFilterByCategory(catName) {
-        this.activeCategory = catName;
-        this.sectionCatFilter = { attar: catName, spray: catName, custom: catName };
-        this.renderCategoryChips();
-        this.renderShopSections();
-      }
-
-      selectFormulationType(typeKey) {
-        if (['attar', 'spray', 'custom'].includes(typeKey)) {
-          this.expandedSections = { attar: false, spray: false, custom: false };
-          this.expandedSections[typeKey] = true;
-        } else {
-          this.expandedSections = { attar: true, spray: true, custom: true };
+        const parent = btnEl.parentElement;
+        if (parent) {
+          parent.querySelectorAll('button').forEach(btn => {
+            btn.style.borderColor = 'var(--green-200)';
+            btn.style.background = 'transparent';
+          });
+          btnEl.style.borderColor = 'var(--gold-500)';
+          btnEl.style.background = 'var(--gold-100)';
         }
-        this.renderShopSections();
-      }
 
-      selectFormulationAndCategory(typeKey, catName) {
-        if (['attar', 'spray', 'custom'].includes(typeKey)) {
-          this.expandedSections = { attar: false, spray: false, custom: false };
-          this.expandedSections[typeKey] = true;
-          this.sectionCatFilter[typeKey] = catName || 'All';
+        const sizeLabel = document.getElementById(`shop-card-size-label-${productId}`);
+        if (sizeLabel) sizeLabel.textContent = sizeName;
+
+        const pricing = calculateProductPrice(product, this.mode, 1, this.settings, sizeName);
+        const priceBox = document.getElementById(`shop-price-box-${productId}`);
+        if (priceBox) {
+          priceBox.innerHTML = `
+            <span class="price-current">₹${pricing.unitPrice.toLocaleString('en-IN')}</span>
+            ${pricing.isOffer ? `<span class="price-mrp">₹${pricing.originalPrice.toLocaleString('en-IN')}</span>` : `<span class="price-mrp">₹${pricing.mrp.toLocaleString('en-IN')}</span>`}
+          `;
         }
-        this.renderShopSections();
-      }
 
-      filterByCategory(catName) {
-        this.globalFilterByCategory(catName);
-      }
-
-      handleSearch(e) {
-        this.searchQuery = e.target.value.toLowerCase().trim();
-        if (this.searchQuery) {
-          const wrap = document.getElementById('shopSectionsWrap');
-          if (wrap) wrap.style.display = 'none';
-          this._renderSearchResults();
-        } else {
-          this.clearSearch();
-        }
-      }
-
-      clearSearch() {
-        this.searchQuery = '';
-        const input = document.getElementById('searchInput');
-        if (input) input.value = '';
-        const searchWrap = document.getElementById('shopSearchResultsWrap');
-        if (searchWrap) searchWrap.style.display = 'none';
-        const wrap = document.getElementById('shopSectionsWrap');
-        if (wrap) wrap.style.display = '';
-        this.renderShopSections();
-      }
-
-      handleSort(e) {
-        this.sortBy = e.target.value;
-        this.renderShopSections();
-      }
-
-      getFilteredProducts() {
-        return (this.products || []).filter(p =>
-          p.active !== false && getProductSizes(p, this.settings, this.mode).length > 0
-        );
+        const addBtn = document.getElementById(`shop-addbtn-${productId}`);
+        if (addBtn) addBtn.setAttribute('data-size', sizeName);
       }
 
       resetFilters() {
         this.searchQuery = '';
         this.activeFormulation = 'all';
         this.activeCategory = 'All';
-        this.sectionCatFilter = { attar: 'All', spray: 'All', custom: 'All' };
-        this.expandedSections = { attar: true, spray: true, custom: true };
-        const input = document.getElementById('searchInput');
-        if (input) input.value = '';
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) searchInput.value = '';
+        const formSelect = document.getElementById('formulationFilterSelect');
+        if (formSelect) formSelect.value = 'all';
         this.renderCategoryChips();
-        this.renderShopSections();
+        this.renderProducts();
       }
       openProductModal(productId) {
         const product = this.products.find(p => p.id === productId);

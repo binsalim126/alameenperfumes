@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -2126,6 +2126,14 @@
             </div>
 
             <div class="filter-group-items">
+              <!-- Formulation Type Filter (Attar, Spray, Custom) -->
+              <select class="filter-select" id="catalogTypeFilter" onchange="adminApp.renderCatalog()" aria-label="Filter by Formulation Type" style="border:1.5px solid var(--gold-500); font-weight:700;">
+                <option value="all">All Formulations</option>
+                <option value="attar">Attar / Concentrated Oil</option>
+                <option value="spray">Spray / Eau de Parfum</option>
+                <option value="custom">Custom / Bakhoor Pieces</option>
+              </select>
+
               <select class="filter-select" id="catalogCategoryFilter" onchange="adminApp.renderCatalog()">
                 <option value="all">All Fragrance Families</option>
                 <option value="Luxury">Luxury</option>
@@ -2909,7 +2917,7 @@
               Spray / Eau de Parfum (50ml, 100ml)
             </button>
             <button type="button" class="btn-type-toggle" id="btnTypeCustom" onclick="adminApp.setProductFormType('custom')" style="border:1.5px solid var(--border); background:#FFFFFF; color:var(--text);">
-              Custom / Single Size
+              Custom / Bakhoor Pieces (Single Size)
             </button>
           </div>
           <input type="hidden" id="pType" value="Pure Concentrated Oil">
@@ -4220,6 +4228,7 @@
       // ======================================================================
       renderCatalog() {
         const query = (document.getElementById('catalogSearchInput')?.value || '').toLowerCase().trim();
+        const typeFilter = document.getElementById('catalogTypeFilter')?.value || 'all';
         const catFilter = document.getElementById('catalogCategoryFilter')?.value || 'all';
         const stockFilter = document.getElementById('catalogStockFilter')?.value || 'all';
         const sort = document.getElementById('catalogSortSelect')?.value || 'popular';
@@ -4227,7 +4236,10 @@
         let list = [...this.products];
 
         if (query) {
-          list = list.filter(p => p.name.toLowerCase().includes(query) || p.category.toLowerCase().includes(query));
+          list = list.filter(p => p.name.toLowerCase().includes(query) || p.category.toLowerCase().includes(query) || (p.type || '').toLowerCase().includes(query));
+        }
+        if (typeFilter !== 'all') {
+          list = list.filter(p => (typeof getProductFormulationType === 'function' ? getProductFormulationType(p) : 'attar') === typeFilter);
         }
         if (catFilter !== 'all') {
           list = list.filter(p => p.category === catFilter);
@@ -4254,7 +4266,15 @@
         if (tableBody) {
           tableBody.innerHTML = list.map(p => {
             const isLow = (p.stock || 0) <= (this.settings.low_stock_threshold || 10);
-            const wsPrice = p.wholesalePrice || (p.wholesaleTiers && p.wholesaleTiers[0]?.price) || Math.round(p.retailPrice * 0.6);
+            const retailSizesArr = getProductSizes(p, this.settings, 'retail');
+            const wsSizesArr = getProductSizes(p, this.settings, 'wholesale');
+            const retailDisplay = retailSizesArr.length > 0
+              ? `<strong style="font-size:0.95rem; color:var(--green-900);">₹${retailSizesArr[0].price}</strong><div style="font-size:0.75rem; text-decoration:line-through; color:var(--text-light);">MRP ₹${retailSizesArr[0].mrp || p.mrp}</div>`
+              : `<span style="font-size:0.78rem; color:var(--text-light); font-style:italic;">Not Set</span>`;
+            const wsPrice = wsSizesArr.length > 0 ? wsSizesArr[0].price : (Number(p.wholesalePrice) || 0);
+            const wsDisplay = wsSizesArr.length > 0
+              ? `<span style="font-size:0.74rem; font-weight:800; color:#7A5B12;">₹${wsPrice}</span><div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">Bulk Wholesale</div>`
+              : `<span style="font-size:0.78rem; color:var(--text-light); font-style:italic;">Not Set</span>`;
             const moq = p.wholesaleMOQ || 6;
             const imgUrl = (p.images && p.images.length > 0 && p.images[0]) ? p.images[0] : 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=800&q=80';
 
@@ -4265,7 +4285,14 @@
                     <img src="${imgUrl}" alt="${p.name}" style="width:44px; height:44px; border-radius:8px; object-fit:cover; border:1px solid var(--border-light);">
                     <div>
                       <strong style="color:var(--green-900); font-size:0.92rem;">${p.name}</strong>
-                      <div style="font-size:0.75rem; color:var(--text-light);">${p.type}</div>
+                      <div style="display:flex; align-items:center; gap:6px; margin-top:2px; flex-wrap:wrap;">
+                        ${(typeof getProductFormulationType === 'function' && getProductFormulationType(p) === 'spray')
+                          ? '<span style="font-size:0.68rem; font-weight:800; background:#EFF6FF; color:#1E40AF; border:1px solid #BFDBFE; padding:1px 6px; border-radius:4px;">✨ Spray</span>'
+                          : ((typeof getProductFormulationType === 'function' && getProductFormulationType(p) === 'custom')
+                            ? '<span style="font-size:0.68rem; font-weight:800; background:#F0FDF4; color:#166534; border:1px solid #BBF7D0; padding:1px 6px; border-radius:4px;">🪔 Custom</span>'
+                            : '<span style="font-size:0.68rem; font-weight:800; background:#FDF8EB; color:#854D0E; border:1px solid #FDE047; padding:1px 6px; border-radius:4px;">🧴 Attar</span>')}
+                        <span style="font-size:0.75rem; color:var(--text-light);">${p.type}</span>
+                      </div>
                     </div>
                   </div>
                 </td>
@@ -4274,12 +4301,10 @@
                   <div style="font-size:0.75rem; color:var(--text-light); margin-top:2px;">${p.size}</div>
                 </td>
                 <td>
-                  <strong style="font-size:0.95rem; color:var(--green-900);">₹${p.retailPrice}</strong>
-                  <div style="font-size:0.75rem; text-decoration:line-through; color:var(--text-light);">MRP ₹${p.mrp}</div>
+                  ${retailDisplay}
                 </td>
                 <td>
-                  <span style="font-size:0.74rem; font-weight:800; color:#7A5B12;">₹${wsPrice}</span>
-                  <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">Bulk Wholesale</div>
+                  ${wsDisplay}
                 </td>
                 <td>
                   <!-- Inline Stock Edit -->
@@ -4308,7 +4333,10 @@
         if (mobileCards) {
           mobileCards.innerHTML = list.map(p => {
             const isLow = (p.stock || 0) <= (this.settings.low_stock_threshold || 10);
-            const wsPrice = p.wholesalePrice || (p.wholesaleTiers && p.wholesaleTiers[0]?.price) || Math.round(p.retailPrice * 0.6);
+            const retailSizesArr = getProductSizes(p, this.settings, 'retail');
+            const wsSizesArr = getProductSizes(p, this.settings, 'wholesale');
+            const retailStr = retailSizesArr.length > 0 ? `₹${retailSizesArr[0].price}` : '—';
+            const wsStr = wsSizesArr.length > 0 ? `₹${wsSizesArr[0].price}` : '—';
             const moq = p.wholesaleMOQ || 6;
             const imgUrl = (p.images && p.images.length > 0 && p.images[0]) ? p.images[0] : 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=800&q=80';
             return `
@@ -4318,9 +4346,9 @@
                   <div style="flex:1;">
                     <div style="display:flex; justify-content:space-between;">
                       <strong style="color:var(--green-900); font-size:0.95rem;">${p.name}</strong>
-                      <strong style="color:var(--green-900);">₹${p.retailPrice}</strong>
+                      <strong style="color:var(--green-900);">${retailStr}</strong>
                     </div>
-                    <div style="font-size:0.75rem; color:var(--text-light);">${p.category} · ${p.size} · Wholesale: ₹${wsPrice}</div>
+                    <div style="font-size:0.75rem; color:var(--text-light);">${p.category} · ${p.size} · Wholesale: ${wsStr}</div>
                   </div>
                 </div>
 
@@ -4365,13 +4393,13 @@
         const spraySizes = (this.settings.spray_sizes && this.settings.spray_sizes.length > 0) ? this.settings.spray_sizes : ['50ml', '100ml'];
 
         if (type === 'attar') {
-          if (pType) pType.value = 'Pure Concentrated Oil';
+          if (pType) pType.value = 'Attar / Concentrated Oil';
           if (pSize) pSize.value = attarSizes[attarSizes.length - 1] || '12ml';
         } else if (type === 'spray') {
-          if (pType) pType.value = 'Eau de Parfum';
+          if (pType) pType.value = 'Spray / Eau de Parfum';
           if (pSize) pSize.value = spraySizes[spraySizes.length - 1] || '100ml';
         } else {
-          if (pType) pType.value = 'Custom Formulation';
+          if (pType) pType.value = 'Custom / Bakhoor Pieces';
           if (pSize) pSize.value = 'Standard';
         }
 
@@ -4660,13 +4688,9 @@
           const pMoqEl = document.getElementById('pMoq');
           if (pMoqEl) pMoqEl.value = '1';
 
-          const typeStr = ((p.type || '') + ' ' + (p.category || '')).toLowerCase();
-          let detectedType = 'attar';
-          if (typeStr.includes('spray') || typeStr.includes('edp') || typeStr.includes('eau de parfum') || typeStr.includes('vaporisateur')) {
-            detectedType = 'spray';
-          } else if (typeStr.includes('custom') || (!typeStr.includes('attar') && !typeStr.includes('oil') && !typeStr.includes('pure'))) {
-            detectedType = 'custom';
-          }
+          let detectedType = (typeof getProductFormulationType === 'function')
+            ? getProductFormulationType(p)
+            : 'attar';
 
           this.currentProductFormType = detectedType;
           this.setProductFormType(detectedType);
@@ -4783,17 +4807,8 @@
           }
         }
 
-        if (retailSizes.length === 0) {
-          if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.textContent = origText;
-          }
-          this.showToast('Please enter a price for at least one bottle size.', 'error');
-          return;
-        }
-
-        baseRetailPrice = retailSizes[0].price;
-        baseRetailMrp = retailSizes[0].mrp;
+        baseRetailPrice = retailSizes.length > 0 ? retailSizes[0].price : 0;
+        baseRetailMrp = retailSizes.length > 0 ? retailSizes[0].mrp : 0;
 
         // Construct wholesale volume sizes (only include sizes where price > 0 was entered)
         const wholesaleSizesList = (this.settings.wholesale_sizes && this.settings.wholesale_sizes.length > 0)
@@ -4815,6 +4830,16 @@
             });
           }
         });
+
+        if (retailSizes.length === 0 && wholesaleSizes.length === 0) {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = origText;
+          }
+          this.showToast('Please enter a price for at least one retail or wholesale bottle size.', 'error');
+          return;
+        }
+
         const baseWholesalePrice = wholesaleSizes.length > 0 ? wholesaleSizes[0].price : 0;
 
         const imageUrl = document.getElementById('pImage').value.trim() || 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=800&q=80';
@@ -4827,13 +4852,15 @@
         prodNotes.retail_sizes = retailSizes;
         prodNotes.wholesale_sizes = wholesaleSizes;
         prodNotes.wholesale_price = baseWholesalePrice;
+        prodNotes.formulation_type = type;
 
         const newProd = {
           id: editId || `p${Date.now()}`,
           name: document.getElementById('pName').value.trim(),
           category: document.getElementById('pCategory').value,
-          type: document.getElementById('pType').value.trim() || (type === 'attar' ? 'Pure Concentrated Oil' : (type === 'spray' ? 'Eau de Parfum' : 'Custom Formulation')),
-          size: retailSizes[0]?.size || (type === 'attar' ? '3ml' : (type === 'spray' ? '50ml' : 'Standard')),
+          type: (type === 'spray') ? 'Spray / Eau de Parfum' : ((type === 'custom') ? 'Custom / Bakhoor Pieces' : 'Attar / Concentrated Oil'),
+          formulationType: type,
+          size: retailSizes[0]?.size || wholesaleSizes[0]?.size || (type === 'attar' ? '3ml' : (type === 'spray' ? '50ml' : 'Standard')),
           bottleSizes: retailSizes,
           wholesaleSizes: wholesaleSizes,
           retailPrice: baseRetailPrice,
